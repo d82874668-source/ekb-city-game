@@ -74,6 +74,10 @@ func _make_poi(point: Vector2, tags: Dictionary) -> void:
     var mat := _material(Color(0.18, 0.48, 0.82) if tags.has("shop") else Color(0.18, 0.62, 0.38))
     marker.material_override = mat
     add_child(marker)
+    if tags.has("shop") or str(tags.get("amenity", "")) in ["cafe", "restaurant", "fast_food", "food_court"]:
+        marker.add_to_group("interactive_shops")
+        marker.set_meta("shop_name", title)
+        marker.set_meta("shop_kind", str(tags.get("shop", tags.get("amenity", "магазин"))))
     var label := Label3D.new()
     label.text = title
     label.position = Vector3(point.x, 2.0, point.y)
