@@ -27,7 +27,20 @@ jobs:
           apt-get install -y --no-install-recommends python3
 
       - name: Fetch central Yekaterinburg OpenStreetMap data
-        run: timeout 60s python3 tools/fetch_osm.py || echo '::warning::OSM fetch timed out or failed; build continues with the bundled fallback city.'
+        run: python3 tools/fetch_osm.py
+
+      - name: Verify real Yekaterinburg map data
+        run: |
+          python3 - <<'PY'
+          import json, sys
+          with open("data/ekb_osm.json", encoding="utf-8") as f:
+              elements = json.load(f).get("elements", [])
+          roads = sum(1 for x in elements if x.get("type") == "way" and "highway" in x.get("tags", {}))
+          buildings = sum(1 for x in elements if x.get("type") == "way" and "building" in x.get("tags", {}))
+          if roads < 50 or buildings < 100:
+              sys.exit(f"OSM extract is incomplete: {roads} roads, {buildings} buildings.")
+          print(f"Verified real city extract: {roads} road ways and {buildings} building ways.")
+          PY
 
       - name: Fetch real Yekaterinburg transit routes 74 and 1
         run: timeout 60s python3 tools/fetch_transit.py || echo '::warning::OSM transit fetch timed out or failed; game will use clearly labelled demo transit.'
