@@ -415,7 +415,6 @@ func _bus() -> void:
         var bus_to_leave: Node3D = player.public_bus
         player.public_bus = null
         player.global_position = bus_to_leave.global_position + bus_to_leave.global_transform.basis.x * 3.5 + Vector3.UP
-        player.camera.position.y = 1.55
         status_label.text = "Ты вышел из автобуса."
         bus_button.text = "АВТОБУС • 50 ₽"
         return
@@ -450,8 +449,7 @@ func _bus() -> void:
     money -= 50
     _update_balance()
     player.public_bus = nearest_bus
-    player.global_position = nearest_bus.global_position + Vector3(0, 2.45, 0)
-    player.camera.position.y = 0.1
+    player.global_position = nearest_bus.global_position + Vector3(0, 0.4, 0)
     status_label.text = "Билет оплачен: 50 ₽. Ты едешь на автобусе."
     bus_button.text = "ВЫЙТИ ИЗ АВТОБУСА"
 
