@@ -8,6 +8,7 @@ var move_touch := -1
 var move_vector := Vector2.ZERO
 var move_origin := Vector2.ZERO
 var vehicle: CharacterBody3D
+var public_bus: CharacterBody3D
 
 func _ready() -> void:
     var c := CollisionShape3D.new()
@@ -51,6 +52,10 @@ func _unhandled_input(event: InputEvent) -> void:
         camera.rotation.x = pitch
 
 func _physics_process(delta: float) -> void:
+    if public_bus != null:
+        global_position = public_bus.global_position + Vector3(0, 2.45, 0)
+        velocity = Vector3.ZERO
+        return
     var input := move_vector
     input.x += float(Input.is_key_pressed(KEY_D)) - float(Input.is_key_pressed(KEY_A))
     input.y += float(Input.is_key_pressed(KEY_S)) - float(Input.is_key_pressed(KEY_W))
