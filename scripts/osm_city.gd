@@ -115,7 +115,13 @@ func _make_road(points: PackedVector2Array, kind: String) -> void:
         instance.mesh = mesh
         instance.position = Vector3((a.x+b.x)*0.5, 0.02, (a.y+b.y)*0.5)
         instance.rotation.y = atan2(delta.x, delta.y)
-        instance.material_override = _material(Color(0.16, 0.17, 0.18) if width > 3.0 else Color(0.34, 0.35, 0.33))
+        if width > 3.0:
+            var road_material := ShaderMaterial.new()
+            road_material.shader = load("res://assets/materials/asphalt.gdshader")
+            road_material.set_shader_parameter("asphalt_color", Color(0.105, 0.115, 0.12))
+            instance.material_override = road_material
+        else:
+            instance.material_override = _material(Color(0.39, 0.38, 0.34))
         add_child(instance)
 
 func _make_building(points: PackedVector2Array, tags: Dictionary) -> void:
@@ -141,7 +147,20 @@ func _make_building(points: PackedVector2Array, tags: Dictionary) -> void:
     var instance := MeshInstance3D.new()
     instance.mesh = mesh
     instance.position = Vector3((min_x+max_x)*0.5, height*0.5, (min_z+max_z)*0.5)
-    instance.material_override = _material(Color(0.55,0.53,0.48) if tags.get("building","") == "apartments" else Color(0.62,0.59,0.52))
+    var facade := ShaderMaterial.new()
+    facade.shader = load("res://assets/materials/facade_windows.gdshader")
+    var building_type := str(tags.get("building", ""))
+    var facade_tint := Color(0.57, 0.55, 0.50)
+    if building_type in ["commercial", "retail", "office"]:
+        facade_tint = Color(0.48, 0.53, 0.56)
+    elif building_type in ["apartments", "residential", "house"]:
+        facade_tint = Color(0.66, 0.61, 0.53)
+    var floor_count := clampf(round(height / 3.1), 1.0, 35.0)
+    facade.set_shader_parameter("facade_color", facade_tint)
+    facade.set_shader_parameter("floors", floor_count)
+    facade.set_shader_parameter("columns", clampf(round(sx / 2.4), 2.0, 16.0))
+    facade.set_shader_parameter("window_color", Color(0.10, 0.17, 0.22))
+    instance.material_override = facade
     add_child(instance)
     var body := StaticBody3D.new()
     body.position = instance.position
