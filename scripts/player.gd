@@ -56,7 +56,7 @@ func _physics_process(delta: float) -> void:
     input.y += float(Input.is_key_pressed(KEY_S)) - float(Input.is_key_pressed(KEY_W))
     input = input.limit_length(1.0)
     if vehicle != null:
-        vehicle.drive_input = input
+        vehicle.set("drive_input", input)
         global_position = vehicle.global_position + Vector3.UP * 1.8
         return
     if input.length() > 0.08:
@@ -80,9 +80,9 @@ func toggle_vehicle() -> void:
                 nearest = n
         if nearest != null:
             vehicle = nearest
-            vehicle.occupied = true
+            vehicle.set("occupied", true)
             camera.current = false
     else:
-        vehicle.occupied = false
+        vehicle.set("occupied", false)
         vehicle = null
         camera.current = true
