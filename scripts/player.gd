@@ -9,6 +9,10 @@ var move_vector := Vector2.ZERO
 var move_origin := Vector2.ZERO
 var vehicle: CharacterBody3D
 var public_bus: CharacterBody3D
+var joystick_layer: CanvasLayer
+var joystick_ring: Panel
+var joystick_knob: Panel
+var joystick_center := Vector2.ZERO
 
 func _ready() -> void:
     var c := CollisionShape3D.new()
@@ -22,26 +26,61 @@ func _ready() -> void:
     camera.position.y = 1.55
     camera.current = true
     add_child(camera)
+    _create_mobile_joystick()
+
+func _create_mobile_joystick() -> void:
+    joystick_layer = CanvasLayer.new()
+    joystick_layer.layer = 5
+    add_child(joystick_layer)
+    var screen_size := get_viewport().get_visible_rect().size
+    joystick_center = Vector2(105.0, screen_size.y - 125.0)
+    joystick_ring = Panel.new()
+    joystick_ring.position = joystick_center - Vector2(68, 68)
+    joystick_ring.size = Vector2(136, 136)
+    joystick_ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    var ring_style := StyleBoxFlat.new()
+    ring_style.bg_color = Color(0.08, 0.10, 0.12, 0.20)
+    ring_style.border_color = Color(1, 1, 1, 0.48)
+    ring_style.set_border_width_all(3)
+    ring_style.set_corner_radius_all(68)
+    joystick_ring.add_theme_stylebox_override("panel", ring_style)
+    joystick_layer.add_child(joystick_ring)
+    joystick_knob = Panel.new()
+    joystick_knob.size = Vector2(54, 54)
+    joystick_knob.position = joystick_center - Vector2(27, 27)
+    joystick_knob.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    var knob_style := StyleBoxFlat.new()
+    knob_style.bg_color = Color(0.88, 0.92, 0.96, 0.62)
+    knob_style.border_color = Color(1, 1, 1, 0.82)
+    knob_style.set_border_width_all(2)
+    knob_style.set_corner_radius_all(27)
+    joystick_knob.add_theme_stylebox_override("panel", knob_style)
+    joystick_layer.add_child(joystick_knob)
 
 func _unhandled_input(event: InputEvent) -> void:
-    var half := get_viewport().get_visible_rect().size.x * 0.42
+    var screen_size := get_viewport().get_visible_rect().size
+    var half := screen_size.x * 0.42
     if event is InputEventScreenTouch:
         if event.pressed:
-            if event.position.x < half and move_touch == -1:
+            if event.position.x < half and event.position.y > screen_size.y * 0.42 and move_touch == -1:
                 move_touch = event.index
-                move_origin = event.position
+                move_origin = joystick_center
                 move_vector = Vector2.ZERO
+                joystick_ring.visible = true
+                joystick_knob.position = joystick_center - Vector2(27, 27)
             elif event.position.x >= half and look_touch == -1:
                 look_touch = event.index
         else:
             if event.index == move_touch:
                 move_touch = -1
                 move_vector = Vector2.ZERO
+                joystick_knob.position = joystick_center - Vector2(27, 27)
             if event.index == look_touch:
                 look_touch = -1
     elif event is InputEventScreenDrag:
         if event.index == move_touch:
-            move_vector = ((event.position - move_origin) / 75.0).limit_length(1.0)
+            move_vector = ((event.position - move_origin) / 58.0).limit_length(1.0)
+            joystick_knob.position = joystick_center + move_vector * 42.0 - Vector2(27, 27)
         elif event.index == look_touch:
             rotate_y(-event.relative.x * SENS)
             pitch = clamp(pitch - event.relative.y * SENS, -1.2, 1.2)
