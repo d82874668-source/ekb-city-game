@@ -3,6 +3,7 @@ extends CharacterBody3D
 var route: Array[Vector3] = []
 var stop_indices: Array[int] = []
 var waypoint := 0
+var direction_step := 1
 var cruise_speed := 9.0
 var speed := 0.0
 var dwell_timer := 0.0
@@ -17,6 +18,7 @@ var route_label: Label3D
 func set_route(points: Array[Vector3], start_index: int = 0, speed_value: float = 9.0, ref: String = "ДЕМО", mode: String = "bus", stops: Array[int] = []) -> void:
     route = points
     waypoint = start_index % max(1, route.size())
+    direction_step = 1
     cruise_speed = speed_value
     route_ref = ref
     route_mode = mode
@@ -76,6 +78,15 @@ func _build_vehicle() -> void:
 func is_at_stop() -> bool:
     return stopped
 
+func _advance_waypoint() -> void:
+    waypoint += direction_step
+    if waypoint >= route.size():
+        direction_step = -1
+        waypoint = route.size() - 2
+    elif waypoint < 0:
+        direction_step = 1
+        waypoint = 1
+
 func _physics_process(delta: float) -> void:
     if route.size() < 2:
         return
@@ -85,7 +96,7 @@ func _physics_process(delta: float) -> void:
         velocity = Vector3.ZERO
         if dwell_timer <= 0.0:
             stopped = false
-            waypoint = (waypoint + 1) % route.size()
+            _advance_waypoint()
         return
     var destination := route[waypoint]
     var direction := destination - global_position
@@ -97,7 +108,7 @@ func _physics_process(delta: float) -> void:
             speed = 0.0
             velocity = Vector3.ZERO
         else:
-            waypoint = (waypoint + 1) % route.size()
+            _advance_waypoint()
         return
     if direction.length() > 0.1:
         var desired_yaw := atan2(-direction.x, -direction.z)
