@@ -53,7 +53,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _physics_process(delta: float) -> void:
     if public_bus != null:
-        global_position = public_bus.global_position + Vector3(0, 2.45, 0)
+        global_position = public_bus.global_position + Vector3(0, 0.4, 0)
         velocity = Vector3.ZERO
         return
     var input := move_vector
