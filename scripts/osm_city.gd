@@ -147,35 +147,36 @@ func _make_road(points: PackedVector2Array, kind: String) -> void:
         add_child(instance)
 
 func _make_building(points: PackedVector2Array, tags: Dictionary) -> void:
-    var min_x := points[0].x
+    var polygon := points
+    if polygon.size() > 2 and polygon[0].distance_to(polygon[polygon.size() - 1]) < 0.05:
+        polygon = polygon.slice(0, polygon.size() - 1)
+    if polygon.size() < 3:
+        return
+    var center := Vector2.ZERO
+    var min_x := polygon[0].x
     var max_x := min_x
-    var min_z := points[0].y
+    var min_z := polygon[0].y
     var max_z := min_z
-    for p in points:
+    for p in polygon:
+        center += p
         min_x = minf(min_x, p.x)
         max_x = maxf(max_x, p.x)
         min_z = minf(min_z, p.y)
         max_z = maxf(max_z, p.y)
-    var footprint_center := Vector2((min_x + max_x) * 0.5, (min_z + max_z) * 0.5)
-    if _near_landmark(footprint_center):
+    center /= float(polygon.size())
+    if _near_landmark(center):
         return
-    var sx := maxf(3.0, max_x-min_x)
-    var sz := maxf(3.0, max_z-min_z)
+    var sx := maxf(3.0, max_x - min_x)
+    var sz := maxf(3.0, max_z - min_z)
     if sx > 180.0 or sz > 180.0:
         return
+
     var levels := float(tags.get("building:levels", "3")) if str(tags.get("building:levels", "3")).is_valid_float() else 3.0
     var height := clampf(levels, 1.0, 35.0) * 3.1
     if tags.has("height") and str(tags.height).is_valid_float():
         height = clampf(float(tags.height), 3.0, 110.0)
-    var mesh := BoxMesh.new()
-    mesh.size = Vector3(sx, height, sz)
-    var instance := MeshInstance3D.new()
-    instance.mesh = mesh
-    instance.position = Vector3((min_x+max_x)*0.5, height*0.5, (min_z+max_z)*0.5)
+
     var building_type := str(tags.get("building", ""))
-    var facade_texture_path := "res://assets/textures/Concrete049_Color.jpg"
-    if building_type in ["house", "detached", "terrace"]:
-        facade_texture_path = "res://assets/textures/Bricks105_Color.jpg"
     var facade := ShaderMaterial.new()
     facade.shader = load("res://assets/materials/facade_pbr.gdshader")
     var facade_tint := Color(0.78, 0.75, 0.68)
@@ -183,6 +184,9 @@ func _make_building(points: PackedVector2Array, tags: Dictionary) -> void:
         facade_tint = Color(0.68, 0.73, 0.76)
     elif building_type in ["apartments", "residential", "house"]:
         facade_tint = Color(0.82, 0.76, 0.65)
+    var facade_texture_path := "res://assets/textures/Concrete049_Color.jpg"
+    if building_type in ["house", "detached", "terrace"]:
+        facade_texture_path = "res://assets/textures/Bricks105_Color.jpg"
     if ResourceLoader.exists(facade_texture_path):
         facade.set_shader_parameter("wall_texture", load(facade_texture_path))
         facade.set_shader_parameter("has_wall_texture", true)
@@ -193,16 +197,65 @@ func _make_building(points: PackedVector2Array, tags: Dictionary) -> void:
     facade.set_shader_parameter("columns", clampf(round(sx / 2.8), 2.0, 18.0))
     facade.set_shader_parameter("window_color", Color(0.055, 0.105, 0.15))
     facade.set_shader_parameter("lit_color", Color(0.95, 0.72, 0.38))
-    instance.material_override = facade
-    add_child(instance)
-    var body := StaticBody3D.new()
-    body.position = instance.position
+
+    var wall_tool := SurfaceTool.new()
+    wall_tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+    for i in range(polygon.size()):
+        var a := polygon[i]
+        var b := polygon[(i + 1) % polygon.size()]
+        var edge_length := a.distance_to(b)
+        if edge_length < 0.15:
+            continue
+        var a0 := Vector3(a.x, 0.0, a.y)
+        var b0 := Vector3(b.x, 0.0, b.y)
+        var a1 := Vector3(a.x, height, a.y)
+        var b1 := Vector3(b.x, height, b.y)
+        wall_tool.set_uv(Vector2(0.0, 0.0))
+        wall_tool.add_vertex(a0)
+        wall_tool.set_uv(Vector2(edge_length / 5.0, 0.0))
+        wall_tool.add_vertex(b0)
+        wall_tool.set_uv(Vector2(edge_length / 5.0, height / 3.0))
+        wall_tool.add_vertex(b1)
+        wall_tool.set_uv(Vector2(0.0, 0.0))
+        wall_tool.add_vertex(a0)
+        wall_tool.set_uv(Vector2(edge_length / 5.0, height / 3.0))
+        wall_tool.add_vertex(b1)
+        wall_tool.set_uv(Vector2(0.0, height / 3.0))
+        wall_tool.add_vertex(a1)
+    var wall_mesh := wall_tool.commit()
+    if wall_mesh != null:
+        var wall_instance := MeshInstance3D.new()
+        wall_instance.mesh = wall_mesh
+        wall_instance.material_override = facade
+        add_child(wall_instance)
+
+    var roof_indices := Geometry2D.triangulate_polygon(polygon)
+    if roof_indices.size() >= 3:
+        var roof_tool := SurfaceTool.new()
+        roof_tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+        for index in range(0, roof_indices.size(), 3):
+            for corner in range(3):
+                var point := polygon[roof_indices[index + corner]]
+                roof_tool.set_uv(Vector2((point.x - min_x) / 8.0, (point.y - min_z) / 8.0))
+                roof_tool.add_vertex(Vector3(point.x, height, point.y))
+        var roof_mesh := roof_tool.commit()
+        if roof_mesh != null:
+            var roof := MeshInstance3D.new()
+            roof.mesh = roof_mesh
+            var roof_material := StandardMaterial3D.new()
+            roof_material.albedo_color = Color(0.24, 0.25, 0.26) if building_type in ["commercial", "industrial"] else Color(0.34, 0.22, 0.18)
+            roof_material.roughness = 0.92
+            roof.material_override = roof_material
+            add_child(roof)
+
+    var collision_body := StaticBody3D.new()
     var collision := CollisionShape3D.new()
     var collision_box := BoxShape3D.new()
-    collision_box.size = mesh.size
+    collision_box.size = Vector3(sx, height, sz)
     collision.shape = collision_box
-    body.add_child(collision)
-    add_child(body)
+    collision.position = Vector3(center.x, height * 0.5, center.y)
+    collision_body.add_child(collision)
+    add_child(collision_body)
 
 func _near_landmark(center: Vector2) -> bool:
     var sites := [
