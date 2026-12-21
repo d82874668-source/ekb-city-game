@@ -5,6 +5,7 @@ const OSM_CITY_SCRIPT = preload("res://scripts/osm_city.gd")
 const PEDESTRIAN_SCRIPT = preload("res://scripts/pedestrian.gd")
 const TRAFFIC_CAR_SCRIPT = preload("res://scripts/traffic_car.gd")
 const TRAFFIC_LIGHT_SCRIPT = preload("res://scripts/traffic_light.gd")
+const PUBLIC_BUS_SCRIPT = preload("res://scripts/public_bus.gd")
 var player: CharacterBody3D
 var money := 2500
 var balance_label: Label
@@ -22,6 +23,7 @@ var quest_stage := 0
 var quest_distance := 0.0
 var last_player_position := Vector3.ZERO
 var last_saved_distance_bucket := 0
+var bus_button: Button
 
 func _ready() -> void:
     _load_progress()
@@ -143,6 +145,18 @@ func _ambient_life(use_osm: bool) -> void:
         traffic_light.position = light_position
         add_child(traffic_light)
     _add_crosswalks()
+    var bus_route: Array[Vector3] = [
+        Vector3(-64, 0.1, -64), Vector3(0, 0.1, -64),
+        Vector3(64, 0.1, -64), Vector3(64, 0.1, 0),
+        Vector3(64, 0.1, 64), Vector3(0, 0.1, 64),
+        Vector3(-64, 0.1, 64), Vector3(-64, 0.1, 0)
+    ]
+    _create_bus_stops(bus_route)
+    var bus := CharacterBody3D.new()
+    bus.set_script(PUBLIC_BUS_SCRIPT)
+    bus.global_position = bus_route[0]
+    add_child(bus)
+    bus.set_route(bus_route, 0, 9.0)
     for i in range(8):
         var traffic := CharacterBody3D.new()
         traffic.set_script(TRAFFIC_CAR_SCRIPT)
@@ -233,6 +247,12 @@ func _hud() -> void:
     car_button.size = Vector2(190,54)
     car_button.pressed.connect(_car)
     layer.add_child(car_button)
+    bus_button = Button.new()
+    bus_button.text = "АВТОБУС • 50 ₽"
+    bus_button.position = Vector2(18, 228)
+    bus_button.size = Vector2(190, 54)
+    bus_button.pressed.connect(_bus)
+    layer.add_child(bus_button)
 
 func _shop() -> void:
     var nearest: Node3D
@@ -263,6 +283,7 @@ func _enter_shop(shop_name: String, shop_kind: String) -> void:
     checkout_button.visible = true
     shop_button.visible = false
     car_button.visible = false
+    bus_button.visible = false
     status_label.text = "Ты внутри: " + shop_name + ". Подойди к кассе для покупок."
 
 func _interior_box(parent: Node3D, pos: Vector3, size: Vector3, color: Color) -> void:
@@ -338,6 +359,7 @@ func _exit_shop() -> void:
     checkout_button.visible = false
     shop_button.visible = true
     car_button.visible = true
+    bus_button.visible = true
     status_label.text = "Ты вышел из магазина."
 
 func _buy_item(item: String, price: int) -> void:
@@ -354,6 +376,88 @@ func _buy_item(item: String, price: int) -> void:
     _save_progress()
     balance_label.text = "ЕКБ • Город без границ    ₽ %d\nИсследуй город • Свайп справа — обзор" % money
     status_label.text = "Куплено: " + item + " за " + str(price) + " ₽"
+
+func _create_bus_stops(route: Array[Vector3]) -> void:
+    for i in range(0, route.size(), 2):
+        var stop := Node3D.new()
+        stop.position = route[i] + Vector3(5.0, 0.0, 0.0)
+        stop.add_to_group("bus_stops")
+        var pole := MeshInstance3D.new()
+        var pole_mesh := CylinderMesh.new()
+        pole_mesh.top_radius = 0.07
+        pole_mesh.bottom_radius = 0.07
+        pole_mesh.height = 3.0
+        pole.mesh = pole_mesh
+        pole.position.y = 1.5
+        var pole_mat := StandardMaterial3D.new()
+        pole_mat.albedo_color = Color(0.25, 0.28, 0.30)
+        pole.material_override = pole_mat
+        stop.add_child(pole)
+        var sign := MeshInstance3D.new()
+        var sign_mesh := BoxMesh.new()
+        sign_mesh.size = Vector3(0.9, 0.9, 0.12)
+        sign.mesh = sign_mesh
+        sign.position.y = 2.75
+        var sign_mat := StandardMaterial3D.new()
+        sign_mat.albedo_color = Color(0.12, 0.42, 0.78)
+        sign.material_override = sign_mat
+        stop.add_child(sign)
+        var label := Label3D.new()
+        label.text = "АВТОБУС\n50 ₽"
+        label.position = Vector3(0, 3.45, 0)
+        label.font_size = 34
+        label.pixel_size = 0.012
+        stop.add_child(label)
+        add_child(stop)
+
+func _bus() -> void:
+    if player.public_bus != null:
+        var bus_to_leave: Node3D = player.public_bus
+        player.public_bus = null
+        player.global_position = bus_to_leave.global_position + bus_to_leave.global_transform.basis.x * 3.5 + Vector3.UP
+        player.camera.position.y = 1.55
+        status_label.text = "Ты вышел из автобуса."
+        bus_button.text = "АВТОБУС • 50 ₽"
+        return
+    if player.vehicle != null:
+        status_label.text = "Сначала выйди из личного автомобиля."
+        return
+    var nearest_stop: Node3D
+    var stop_distance := 14.0
+    for stop in get_tree().get_nodes_in_group("bus_stops"):
+        var distance := player.global_position.distance_to(stop.global_position)
+        if distance < stop_distance:
+            stop_distance = distance
+            nearest_stop = stop
+    if nearest_stop == null:
+        status_label.text = "Подойди к синей остановке общественного транспорта."
+        return
+    var nearest_bus: Node3D
+    var bus_distance := 16.0
+    for candidate in get_tree().get_nodes_in_group("public_buses"):
+        if not candidate.is_at_stop():
+            continue
+        var distance := player.global_position.distance_to(candidate.global_position)
+        if distance < bus_distance:
+            bus_distance = distance
+            nearest_bus = candidate
+    if nearest_bus == null:
+        status_label.text = "На остановке пока нет автобуса. Подожди следующий."
+        return
+    if money < 50:
+        status_label.text = "Проезд стоит 50 ₽. Недостаточно средств."
+        return
+    money -= 50
+    _update_balance()
+    player.public_bus = nearest_bus
+    player.global_position = nearest_bus.global_position + Vector3(0, 2.45, 0)
+    player.camera.position.y = 0.1
+    status_label.text = "Билет оплачен: 50 ₽. Ты едешь на автобусе."
+    bus_button.text = "ВЫЙТИ ИЗ АВТОБУСА"
+
+func _update_balance() -> void:
+    balance_label.text = "ЕКБ • Город без границ    ₽ %d\nИсследуй город • Свайп справа — обзор" % money
+    _save_progress()
 
 func _car() -> void:
     player.toggle_vehicle()
