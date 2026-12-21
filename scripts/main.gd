@@ -110,6 +110,11 @@ func _hud() -> void:
     label.add_theme_font_size_override("font_size",22)
     label.text = "ЕКБ • Город без границ    ₽ %d\nИсследуй город • Свайп справа — обзор" % money
     layer.add_child(label)
+    var attribution := Label.new()
+    attribution.position = Vector2(18, 220)
+    attribution.add_theme_font_size_override("font_size", 12)
+    attribution.text = "Картографические данные © OpenStreetMap contributors"
+    layer.add_child(attribution)
     var shop := Button.new()
     shop.text = "МАГАЗИН"
     shop.position = Vector2(18,100)
