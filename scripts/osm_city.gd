@@ -103,3 +103,11 @@ func _make_building(points: PackedVector2Array, tags: Dictionary) -> void:
     instance.position = Vector3((min_x+max_x)*0.5, height*0.5, (min_z+max_z)*0.5)
     instance.material_override = _material(Color(0.55,0.53,0.48) if tags.get("building","") == "apartments" else Color(0.62,0.59,0.52))
     add_child(instance)
+    var body := StaticBody3D.new()
+    body.position = instance.position
+    var collision := CollisionShape3D.new()
+    var collision_box := BoxShape3D.new()
+    collision_box.size = mesh.size
+    collision.shape = collision_box
+    body.add_child(collision)
+    add_child(body)
