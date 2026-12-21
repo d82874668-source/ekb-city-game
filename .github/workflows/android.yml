@@ -59,8 +59,81 @@ jobs:
 
           # Verify the APK is a structurally valid ZIP and contains Android's manifest.
           unzip -t "$APK"
-          unzip -l "$APK" | grep -q 'AndroidManifest.xml'
-          unzip -l "$APK" | grep -q 'classes.dex'
+          unzip -Z1 "$APK" > /tmp/apk-files.txt
+          grep -q '^AndroidManifest.xml
+
+          # Locate Android SDK validation tools installed in the build image.
+          APKSIGNER=$(find / -type f -name apksigner -print -quit 2>/dev/null || true)
+          AAPT=$(find / -type f \( -name aapt -o -name aapt2 \) -print -quit 2>/dev/null || true)
+          ZIPALIGN=$(find / -type f -name zipalign -print -quit 2>/dev/null || true)
+          test -n "$APKSIGNER"
+          test -n "$AAPT"
+          test -n "$ZIPALIGN"
+
+          # Require a valid Android APK signature and 4-byte alignment.
+          "$APKSIGNER" verify --verbose --print-certs "$APK"
+          "$ZIPALIGN" -c -v 4 "$APK"
+
+          # Confirm package identity and that the Android 13+ device ABI is included.
+          BADGING=$("$AAPT" dump badging "$APK")
+          echo "$BADGING" | grep "^package: name='com.ekb.city'"
+          echo "$BADGING" | grep -q "sdkVersion:"
+          grep -q '^lib/arm64-v8a/' /tmp/apk-files.txt
+
+          echo "APK validation passed. Only now may this build be published."
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: ekb-city-game-android
+          path: build/ekb-city-game.apk
+          if-no-files-found: error
+
+      - name: Publish direct APK download
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: android-build-${{ github.run_number }}
+          name: Android build ${{ github.run_number }}
+          files: build/ekb-city-game.apk
+          generate_release_notes: false
+ /tmp/apk-files.txt
+          grep -q '^classes.dex
+
+          # Locate Android SDK validation tools installed in the build image.
+          APKSIGNER=$(find / -type f -name apksigner 2>/dev/null | head -n 1)
+          AAPT=$(find / -type f \( -name aapt -o -name aapt2 \) 2>/dev/null | head -n 1)
+          ZIPALIGN=$(find / -type f -name zipalign 2>/dev/null | head -n 1)
+          test -n "$APKSIGNER"
+          test -n "$AAPT"
+          test -n "$ZIPALIGN"
+
+          # Require a valid Android APK signature and 4-byte alignment.
+          "$APKSIGNER" verify --verbose --print-certs "$APK"
+          "$ZIPALIGN" -c -v 4 "$APK"
+
+          # Confirm package identity and that the Android 13+ device ABI is included.
+          BADGING=$("$AAPT" dump badging "$APK")
+          echo "$BADGING" | grep "^package: name='com.ekb.city'"
+          echo "$BADGING" | grep -q "sdkVersion:"
+          unzip -l "$APK" | grep -q 'lib/arm64-v8a/'
+
+          echo "APK validation passed. Only now may this build be published."
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: ekb-city-game-android
+          path: build/ekb-city-game.apk
+          if-no-files-found: error
+
+      - name: Publish direct APK download
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: android-build-${{ github.run_number }}
+          name: Android build ${{ github.run_number }}
+          files: build/ekb-city-game.apk
+          generate_release_notes: false
+ /tmp/apk-files.txt
 
           # Locate Android SDK validation tools installed in the build image.
           APKSIGNER=$(find / -type f -name apksigner 2>/dev/null | head -n 1)
