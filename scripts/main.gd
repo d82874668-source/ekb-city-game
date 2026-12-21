@@ -145,18 +145,7 @@ func _ambient_life(use_osm: bool) -> void:
         traffic_light.position = light_position
         add_child(traffic_light)
     _add_crosswalks()
-    var bus_route: Array[Vector3] = [
-        Vector3(-64, 0.1, -64), Vector3(0, 0.1, -64),
-        Vector3(64, 0.1, -64), Vector3(64, 0.1, 0),
-        Vector3(64, 0.1, 64), Vector3(0, 0.1, 64),
-        Vector3(-64, 0.1, 64), Vector3(-64, 0.1, 0)
-    ]
-    _create_bus_stops(bus_route)
-    var bus := CharacterBody3D.new()
-    bus.set_script(PUBLIC_BUS_SCRIPT)
-    bus.global_position = bus_route[0]
-    add_child(bus)
-    bus.set_route(bus_route, 0, 9.0)
+    _spawn_public_transport(use_osm)
     for i in range(8):
         var traffic := CharacterBody3D.new()
         traffic.set_script(TRAFFIC_CAR_SCRIPT)
@@ -248,7 +237,7 @@ func _hud() -> void:
     car_button.pressed.connect(_car)
     layer.add_child(car_button)
     bus_button = Button.new()
-    bus_button.text = "АВТОБУС • 50 ₽"
+    bus_button.text = "ТРАНСПОРТ • 50 ₽"
     bus_button.position = Vector2(18, 228)
     bus_button.size = Vector2(190, 54)
     bus_button.pressed.connect(_bus)
@@ -377,38 +366,109 @@ func _buy_item(item: String, price: int) -> void:
     balance_label.text = "ЕКБ • Город без границ    ₽ %d\nИсследуй город • Свайп справа — обзор" % money
     status_label.text = "Куплено: " + item + " за " + str(price) + " ₽"
 
-func _create_bus_stops(route: Array[Vector3]) -> void:
-    for i in range(0, route.size(), 2):
-        var stop := Node3D.new()
-        stop.position = route[i] + Vector3(5.0, 0.0, 0.0)
-        stop.add_to_group("bus_stops")
-        var pole := MeshInstance3D.new()
-        var pole_mesh := CylinderMesh.new()
-        pole_mesh.top_radius = 0.07
-        pole_mesh.bottom_radius = 0.07
-        pole_mesh.height = 3.0
-        pole.mesh = pole_mesh
-        pole.position.y = 1.5
-        var pole_mat := StandardMaterial3D.new()
-        pole_mat.albedo_color = Color(0.25, 0.28, 0.30)
-        pole.material_override = pole_mat
-        stop.add_child(pole)
-        var sign := MeshInstance3D.new()
-        var sign_mesh := BoxMesh.new()
-        sign_mesh.size = Vector3(0.9, 0.9, 0.12)
-        sign.mesh = sign_mesh
-        sign.position.y = 2.75
-        var sign_mat := StandardMaterial3D.new()
-        sign_mat.albedo_color = Color(0.12, 0.42, 0.78)
-        sign.material_override = sign_mat
-        stop.add_child(sign)
-        var label := Label3D.new()
-        label.text = "АВТОБУС\n50 ₽"
-        label.position = Vector3(0, 3.45, 0)
-        label.font_size = 34
-        label.pixel_size = 0.012
-        stop.add_child(label)
-        add_child(stop)
+func _geo_to_world(lat: float, lon: float) -> Vector3:
+    var x := (lon - 60.6057) * 111320.0 * cos(deg_to_rad(56.8389))
+    var z := -(lat - 56.8389) * 111320.0
+    return Vector3(x, 0.1, z)
+
+func _spawn_public_transport(use_osm: bool) -> void:
+    var path := "res://data/ekb_transit.json"
+    if use_osm and FileAccess.file_exists(path):
+        var file := FileAccess.open(path, FileAccess.READ)
+        if file != null:
+            var parsed = JSON.parse_string(file.get_as_text())
+            if parsed is Dictionary and parsed.get("routes", []) is Array:
+                var spawned := 0
+                for route_data in parsed.routes:
+                    var ref := str(route_data.get("ref", ""))
+                    var mode := str(route_data.get("mode", "bus"))
+                    var raw_points: Array = route_data.get("points", [])
+                    if raw_points.size() < 2:
+                        continue
+                    var points: Array[Vector3] = []
+                    for coordinate in raw_points:
+                        if coordinate is Array and coordinate.size() >= 2:
+                            points.append(_geo_to_world(float(coordinate[0]), float(coordinate[1])))
+                    if points.size() < 2:
+                        continue
+                    var stop_indices: Array[int] = []
+                    var stops: Array = route_data.get("stops", [])
+                    for stop_data in stops:
+                        var stop_position := _geo_to_world(float(stop_data.get("lat", 0.0)), float(stop_data.get("lon", 0.0)))
+                        var nearest_index := 0
+                        var nearest_distance := INF
+                        for point_index in range(points.size()):
+                            var distance := points[point_index].distance_to(stop_position)
+                            if distance < nearest_distance:
+                                nearest_distance = distance
+                                nearest_index = point_index
+                        if nearest_distance < 80.0:
+                            stop_indices.append(nearest_index)
+                            _create_transit_stop(points[nearest_index], ref, mode, str(stop_data.get("name", "Остановка")))
+                    if stop_indices.is_empty():
+                        for point_index in range(0, points.size(), maxi(1, int(points.size() / 8))):
+                            stop_indices.append(point_index)
+                            _create_transit_stop(points[point_index], ref, mode, "Остановка")
+                    var vehicle := CharacterBody3D.new()
+                    vehicle.set_script(PUBLIC_BUS_SCRIPT)
+                    vehicle.set("route_mode", mode)
+                    vehicle.global_position = points[0]
+                    add_child(vehicle)
+                    vehicle.set_route(points, 0, 10.0 if mode == "bus" else 8.0, ref, mode, stop_indices)
+                    spawned += 1
+                if spawned > 0:
+                    print("Real OSM transit routes spawned: ", spawned)
+                    return
+    # Fallback only when the OSM route relations are unavailable.
+    var demo_route: Array[Vector3] = [
+        Vector3(-64, 0.1, -64), Vector3(0, 0.1, -64),
+        Vector3(64, 0.1, -64), Vector3(64, 0.1, 0),
+        Vector3(64, 0.1, 64), Vector3(0, 0.1, 64),
+        Vector3(-64, 0.1, 64), Vector3(-64, 0.1, 0)
+    ]
+    var demo_stops: Array[int] = [0, 2, 4, 6]
+    for index in demo_stops:
+        _create_transit_stop(demo_route[index] + Vector3(5, 0, 0), "ДЕМО", "bus", "Демо-остановка")
+    var demo_bus := CharacterBody3D.new()
+    demo_bus.set_script(PUBLIC_BUS_SCRIPT)
+    demo_bus.global_position = demo_route[0]
+    add_child(demo_bus)
+    demo_bus.set_route(demo_route, 0, 9.0, "ДЕМО", "bus", demo_stops)
+
+func _create_transit_stop(position: Vector3, ref: String, mode: String, stop_name: String) -> void:
+    var stop := Node3D.new()
+    stop.position = position
+    stop.add_to_group("bus_stops")
+    stop.set_meta("route_ref", ref)
+    stop.set_meta("route_mode", mode)
+    stop.set_meta("stop_name", stop_name)
+    var pole := MeshInstance3D.new()
+    var pole_mesh := CylinderMesh.new()
+    pole_mesh.top_radius = 0.07
+    pole_mesh.bottom_radius = 0.07
+    pole_mesh.height = 3.0
+    pole.mesh = pole_mesh
+    pole.position.y = 1.5
+    var pole_mat := StandardMaterial3D.new()
+    pole_mat.albedo_color = Color(0.25, 0.28, 0.30)
+    pole.material_override = pole_mat
+    stop.add_child(pole)
+    var sign := MeshInstance3D.new()
+    var sign_mesh := BoxMesh.new()
+    sign_mesh.size = Vector3(0.9, 0.9, 0.12)
+    sign.mesh = sign_mesh
+    sign.position.y = 2.75
+    var sign_mat := StandardMaterial3D.new()
+    sign_mat.albedo_color = Color(0.12, 0.42, 0.78) if mode == "bus" else Color(0.78, 0.20, 0.16)
+    sign.material_override = sign_mat
+    stop.add_child(sign)
+    var label := Label3D.new()
+    label.text = stop_name + "\\n" + ("АВТОБУС " if mode == "bus" else "ТРАМВАЙ ") + ref + "\\n50 ₽"
+    label.position = Vector3(0, 3.45, 0)
+    label.font_size = 28
+    label.pixel_size = 0.012
+    stop.add_child(label)
+    add_child(stop)
 
 func _bus() -> void:
     if player.public_bus != null:
@@ -432,11 +492,12 @@ func _bus() -> void:
         status_label.text = "Подойди к синей остановке общественного транспорта."
         return
     var nearest_bus: Node3D
-    var bus_distance := 16.0
+    var bus_distance := 24.0
+    var requested_ref := str(nearest_stop.get_meta("route_ref", ""))
     for candidate in get_tree().get_nodes_in_group("public_buses"):
-        if not candidate.is_at_stop():
+        if not candidate.is_at_stop() or str(candidate.get("route_ref")) != requested_ref:
             continue
-        var distance := player.global_position.distance_to(candidate.global_position)
+        var distance := nearest_stop.global_position.distance_to(candidate.global_position)
         if distance < bus_distance:
             bus_distance = distance
             nearest_bus = candidate
@@ -450,8 +511,8 @@ func _bus() -> void:
     _update_balance()
     player.public_bus = nearest_bus
     player.global_position = nearest_bus.global_position + Vector3(0, 0.4, 0)
-    status_label.text = "Билет оплачен: 50 ₽. Ты едешь на автобусе."
-    bus_button.text = "ВЫЙТИ ИЗ АВТОБУСА"
+    status_label.text = "Билет оплачен: 50 ₽. Маршрут " + requested_ref + ". Ты в пути."
+    bus_button.text = "ВЫЙТИ ИЗ ТРАНСПОРТА"
 
 func _update_balance() -> void:
     balance_label.text = "ЕКБ • Город без границ    ₽ %d\nИсследуй город • Свайп справа — обзор" % money
