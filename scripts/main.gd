@@ -124,7 +124,7 @@ func _hud() -> void:
     attribution.text = "Картографические данные © OpenStreetMap contributors"
     layer.add_child(attribution)
     var shop := Button.new()
-    shop.text = "МАГАЗИН"
+    shop.text = "МАГАЗИН РЯДОМ"
     shop.position = Vector2(18,100)
     shop.size = Vector2(150,54)
     shop.pressed.connect(_shop)
@@ -137,9 +137,22 @@ func _hud() -> void:
     layer.add_child(car)
 
 func _shop() -> void:
+    var nearest: Node3D
+    var best_distance := 18.0
+    for place in get_tree().get_nodes_in_group("interactive_shops"):
+        var distance := player.global_position.distance_to(place.global_position)
+        if distance < best_distance:
+            best_distance = distance
+            nearest = place
+    if nearest == null:
+        status_label.text = "Рядом нет магазина. Подойди ближе к синей метке."
+        return
+    _open_shop(str(nearest.get_meta("shop_name", "Магазин")), str(nearest.get_meta("shop_kind", "магазин")))
+
+func _open_shop(shop_name: String, shop_kind: String) -> void:
     var dialog := AcceptDialog.new()
-    dialog.title = "Мини-маркет • покупки"
-    dialog.dialog_text = "Выбери товар. Покупки списывают деньги с игрового баланса."
+    dialog.title = shop_name
+    dialog.dialog_text = "Ты подошёл к объекту на карте: " + shop_kind + "\\nПокупки списываются с игрового баланса."
     var water := dialog.add_button("Вода — 80 ₽")
     water.pressed.connect(func(): _buy_item("Вода", 80))
     var snack := dialog.add_button("Перекус — 150 ₽")
