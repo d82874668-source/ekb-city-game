@@ -11,29 +11,22 @@ func set_route(points: Array[Vector3], start_index: int = 0, speed_value: float 
     cruise_speed = speed_value
 
 func _ready() -> void:
-    var body := MeshInstance3D.new()
-    var mesh := BoxMesh.new()
-    mesh.size = Vector3(2.0, 1.0, 4.0)
-    body.mesh = mesh
-    body.position.y = 0.65
-    var paint := StandardMaterial3D.new()
-    paint.albedo_color = Color(0.18, 0.35, 0.68)
-    body.material_override = paint
-    add_child(body)
-    var windows := MeshInstance3D.new()
-    var glass := BoxMesh.new()
-    glass.size = Vector3(1.72, 0.52, 1.8)
-    windows.mesh = glass
-    windows.position = Vector3(0, 1.22, -0.15)
-    var glass_mat := StandardMaterial3D.new()
-    glass_mat.albedo_color = Color(0.12, 0.19, 0.23)
-    windows.material_override = glass_mat
-    add_child(windows)
+    var model_names := ["sedan", "suv", "taxi", "police"]
+    var model_name: String = model_names[randi() % model_names.size()]
+    var path := "res://assets/vehicles/" + model_name + ".glb"
+    if ResourceLoader.exists(path):
+        var packed := load(path) as PackedScene
+        if packed != null:
+            var visual := packed.instantiate() as Node3D
+            if visual != null:
+                add_child(visual)
+    else:
+        push_error("CC0 traffic vehicle model missing: " + path)
     var collision := CollisionShape3D.new()
     var shape := BoxShape3D.new()
-    shape.size = Vector3(2.0, 1.4, 4.0)
+    shape.size = Vector3(2.0, 1.5, 4.4)
     collision.shape = shape
-    collision.position.y = 0.7
+    collision.position.y = 0.75
     add_child(collision)
 
 func _physics_process(delta: float) -> void:
