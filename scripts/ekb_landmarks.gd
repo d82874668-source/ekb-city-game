@@ -61,6 +61,16 @@ func _sphere(parent: Node3D, pos: Vector3, radius: float, material: Material, sc
     parent.add_child(instance)
     return instance
 
+func _collision(parent: Node3D, center: Vector3, size: Vector3) -> void:
+    var body := StaticBody3D.new()
+    body.position = center
+    var shape_node := CollisionShape3D.new()
+    var shape := BoxShape3D.new()
+    shape.size = size
+    shape_node.shape = shape
+    body.add_child(shape_node)
+    parent.add_child(body)
+
 func _site(name: String, lat: float, lon: float) -> Node3D:
     var site := Node3D.new()
     site.name = name
@@ -77,24 +87,27 @@ func _site(name: String, lat: float, lon: float) -> Node3D:
 
 func _build_vysotsky() -> void:
     var site := _site("Высоцкий", 56.83612, 60.61424)
+    site.get_child(0).position.y = 198.0
+    _collision(site, Vector3(0, 94, 0), Vector3(54, 188, 43))
     var glass := _mat(Color(0.13, 0.20, 0.25), 0.22, 0.42)
     var dark_glass := _mat(Color(0.07, 0.12, 0.16), 0.18, 0.5)
     var silver := _mat(Color(0.48, 0.53, 0.56), 0.3, 0.65)
     _box(site, Vector3(0, 8, 0), Vector3(54, 16, 43), silver)
-    _box(site, Vector3(0, 91, 0), Vector3(29, 150, 29), glass)
-    _box(site, Vector3(0, 171, 0), Vector3(27, 10, 27), dark_glass)
-    _box(site, Vector3(0, 177, 0), Vector3(23, 3, 23), silver)
-    _cylinder(site, Vector3(0, 194, 0), 0.65, 30, silver)
+    _box(site, Vector3(0, 84, 0), Vector3(29, 136, 29), glass)
+    _box(site, Vector3(0, 156, 0), Vector3(27, 8, 27), dark_glass)
+    _box(site, Vector3(0, 161, 0), Vector3(23, 2, 23), silver)
+    _cylinder(site, Vector3(0, 175, 0), 0.65, 26, silver)
     for side in [-1.0, 1.0]:
-        _box(site, Vector3(side * 14.8, 91, 0), Vector3(0.65, 150, 29.5), silver)
-        _box(site, Vector3(0, 91, side * 14.8), Vector3(29.5, 150, 0.65), silver)
+        _box(site, Vector3(side * 14.8, 84, 0), Vector3(0.65, 136, 29.5), silver)
+        _box(site, Vector3(0, 84, side * 14.8), Vector3(29.5, 136, 0.65), silver)
     for floor in range(1, 50):
-        var y := float(floor) * 3.0
+        var y := float(floor) * 2.7
         _box(site, Vector3(0, y, 14.72), Vector3(28.5, 0.12, 0.12), dark_glass)
         _box(site, Vector3(0, y, -14.72), Vector3(28.5, 0.12, 0.12), dark_glass)
 
 func _build_greenwich() -> void:
     var site := _site("ТРЦ Гринвич", 56.829056, 60.598854)
+    _collision(site, Vector3(0, 14, 0), Vector3(118, 28, 78))
     var glass := _mat(Color(0.12, 0.23, 0.28), 0.25, 0.35)
     var stone := _mat(Color(0.48, 0.47, 0.43), 0.82)
     var accent := _mat(Color(0.68, 0.20, 0.12), 0.5)
@@ -106,6 +119,7 @@ func _build_greenwich() -> void:
 
 func _build_yeltsin_center() -> void:
     var site := _site("Ельцин Центр", 56.844762, 60.590406)
+    _collision(site, Vector3(0, 12, 0), Vector3(86, 24, 62))
     var concrete := _mat(Color(0.70, 0.70, 0.66), 0.78)
     var glass := _mat(Color(0.12, 0.20, 0.24), 0.22, 0.35)
     var roof := _mat(Color(0.48, 0.49, 0.47), 0.72)
@@ -116,6 +130,7 @@ func _build_yeltsin_center() -> void:
 
 func _build_sevastyanov_house() -> void:
     var site := _site("Дом Севастьянова", 56.8390, 60.6060)
+    _collision(site, Vector3(0, 14, 0), Vector3(36, 28, 23))
     var wall := _mat(Color(0.68, 0.79, 0.72), 0.82)
     var trim := _mat(Color(0.91, 0.88, 0.72), 0.68)
     var roof := _mat(Color(0.30, 0.13, 0.16), 0.8)
@@ -135,6 +150,7 @@ func _build_sevastyanov_house() -> void:
 
 func _build_church_on_blood() -> void:
     var site := _site("Храм-на-Крови", 56.84435, 60.60943)
+    _collision(site, Vector3(0, 18, 0), Vector3(38, 36, 27))
     var white := _mat(Color(0.86, 0.82, 0.72), 0.82)
     var red := _mat(Color(0.55, 0.18, 0.15), 0.82)
     var gold := _mat(Color(0.88, 0.63, 0.16), 0.24, 0.72)
