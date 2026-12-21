@@ -18,7 +18,7 @@ jobs:
           apt-get update
           apt-get install -y --no-install-recommends python3
       - name: Fetch central Yekaterinburg OpenStreetMap data
-        run: python3 tools/fetch_osm.py
+        run: python3 tools/fetch_osm.py || echo '::warning::Overpass is unreachable in this runner; build continues with the bundled fallback city.'
       - name: Prepare Godot Android environment
         run: |
           mkdir -p ~/.local/share/godot/export_templates ~/.config
