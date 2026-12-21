@@ -87,7 +87,9 @@ func _site(name: String, lat: float, lon: float) -> Node3D:
 
 func _build_vysotsky() -> void:
     var site := _site("Высоцкий", 56.83612, 60.61424)
-    site.get_child(0).position.y = 198.0
+    var vysotsky_label := site.get_child(0) as Label3D
+    if vysotsky_label != null:
+        vysotsky_label.position.y = 198.0
     _collision(site, Vector3(0, 94, 0), Vector3(54, 188, 43))
     var glass := _mat(Color(0.13, 0.20, 0.25), 0.22, 0.42)
     var dark_glass := _mat(Color(0.07, 0.12, 0.16), 0.18, 0.5)
