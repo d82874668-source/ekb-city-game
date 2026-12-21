@@ -6,6 +6,9 @@ var player: CharacterBody3D
 var money := 2500
 var balance_label: Label
 var status_label: Label
+var interior_root: Node3D
+var exit_shop_button: Button
+var saved_player_position := Vector3.ZERO
 
 func _ready() -> void:
     _environment()
@@ -129,6 +132,13 @@ func _hud() -> void:
     shop.size = Vector2(150,54)
     shop.pressed.connect(_shop)
     layer.add_child(shop)
+    exit_shop_button = Button.new()
+    exit_shop_button.text = "ВЫЙТИ ИЗ МАГАЗИНА"
+    exit_shop_button.position = Vector2(18, 100)
+    exit_shop_button.size = Vector2(220, 54)
+    exit_shop_button.visible = false
+    exit_shop_button.pressed.connect(_exit_shop)
+    layer.add_child(exit_shop_button)
     var car := Button.new()
     car.text = "СЕСТЬ / ВЫЙТИ"
     car.position = Vector2(18,164)
@@ -147,20 +157,59 @@ func _shop() -> void:
     if nearest == null:
         status_label.text = "Рядом нет магазина. Подойди ближе к синей метке."
         return
-    _open_shop(str(nearest.get_meta("shop_name", "Магазин")), str(nearest.get_meta("shop_kind", "магазин")))
+    _enter_shop(str(nearest.get_meta("shop_name", "Магазин")), str(nearest.get_meta("shop_kind", "магазин")))
 
-func _open_shop(shop_name: String, shop_kind: String) -> void:
-    var dialog := AcceptDialog.new()
-    dialog.title = shop_name
-    dialog.dialog_text = "Ты подошёл к объекту на карте: " + shop_kind + "\\nПокупки списываются с игрового баланса."
-    var water := dialog.add_button("Вода — 80 ₽")
-    water.pressed.connect(func(): _buy_item("Вода", 80))
-    var snack := dialog.add_button("Перекус — 150 ₽")
-    snack.pressed.connect(func(): _buy_item("Перекус", 150))
-    var coffee := dialog.add_button("Кофе — 180 ₽")
-    coffee.pressed.connect(func(): _buy_item("Кофе", 180))
-    add_child(dialog)
-    dialog.popup_centered()
+func _enter_shop(shop_name: String, shop_kind: String) -> void:
+    if interior_root != null:
+        interior_root.queue_free()
+    saved_player_position = player.global_position
+    interior_root = Node3D.new()
+    interior_root.name = "ShopInterior"
+    interior_root.position = Vector3(10000, 0, 10000)
+    add_child(interior_root)
+    _build_shop_interior(shop_kind)
+    player.global_position = interior_root.global_position + Vector3(0, 0, 3)
+    player.velocity = Vector3.ZERO
+    exit_shop_button.visible = true
+    status_label.text = "Ты внутри: " + shop_name + ". Подойди к кассе для покупок."
+
+func _interior_box(parent: Node3D, pos: Vector3, size: Vector3, color: Color) -> void:
+    var mesh := BoxMesh.new()
+    mesh.size = size
+    var item := MeshInstance3D.new()
+    item.mesh = mesh
+    item.position = pos
+    var mat := StandardMaterial3D.new()
+    mat.albedo_color = color
+    item.material_override = mat
+    parent.add_child(item)
+
+func _build_shop_interior(kind: String) -> void:
+    _interior_box(interior_root, Vector3(0, -0.15, 0), Vector3(16, 0.3, 14), Color(0.55, 0.53, 0.47))
+    _interior_box(interior_root, Vector3(0, 2, -7), Vector3(16, 4, 0.3), Color(0.82, 0.81, 0.75))
+    _interior_box(interior_root, Vector3(-8, 2, 0), Vector3(0.3, 4, 14), Color(0.82, 0.81, 0.75))
+    _interior_box(interior_root, Vector3(8, 2, 0), Vector3(0.3, 4, 14), Color(0.82, 0.81, 0.75))
+    _interior_box(interior_root, Vector3(0, 4, 0), Vector3(16, 0.3, 14), Color(0.91, 0.90, 0.84))
+    _interior_box(interior_root, Vector3(-4.5, 1.1, -2), Vector3(1.2, 2.2, 5), Color(0.48, 0.31, 0.19))
+    _interior_box(interior_root, Vector3(0, 1.1, -2), Vector3(1.2, 2.2, 5), Color(0.48, 0.31, 0.19))
+    _interior_box(interior_root, Vector3(4.5, 1.1, -2), Vector3(1.2, 2.2, 5), Color(0.48, 0.31, 0.19))
+    _interior_box(interior_root, Vector3(0, 0.65, 4.5), Vector3(5, 1.3, 1.2), Color(0.24, 0.28, 0.32))
+    var sign := Label3D.new()
+    sign.text = kind.to_upper() + " • КАССА"
+    sign.position = Vector3(0, 3, 4.5)
+    sign.font_size = 48
+    sign.pixel_size = 0.012
+    interior_root.add_child(sign)
+
+func _exit_shop() -> void:
+    if interior_root == null:
+        return
+    interior_root.queue_free()
+    interior_root = null
+    player.global_position = saved_player_position
+    player.velocity = Vector3.ZERO
+    exit_shop_button.visible = false
+    status_label.text = "Ты вышел из магазина."
 
 func _buy_item(item: String, price: int) -> void:
     if money < price:
