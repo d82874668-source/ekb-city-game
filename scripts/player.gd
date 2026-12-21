@@ -81,7 +81,7 @@ func toggle_vehicle() -> void:
         if nearest != null:
             vehicle = nearest
             vehicle.set("occupied", true)
-            camera.current = false
+            camera.current = true
     else:
         vehicle.set("occupied", false)
         vehicle = null
