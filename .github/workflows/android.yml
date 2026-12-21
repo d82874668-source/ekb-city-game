@@ -23,7 +23,7 @@ jobs:
       - name: Build APK
         run: |
           mkdir -p build
-          godot --headless --path . --export-debug "Android" build/ekb-city-game.apk
+          godot --headless --path . --install-android-build-template --export-debug "Android" build/ekb-city-game.apk
           test -s build/ekb-city-game.apk
       - name: Upload APK
         uses: actions/upload-artifact@v4
