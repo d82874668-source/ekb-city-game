@@ -1,6 +1,7 @@
 extends Node3D
 const PLAYER_SCRIPT = preload("res://scripts/player.gd")
 const CAR_SCRIPT = preload("res://scripts/car.gd")
+const OSM_CITY_SCRIPT = preload("res://scripts/osm_city.gd")
 var player: CharacterBody3D
 var money := 2500
 
@@ -37,6 +38,31 @@ func _box(pos: Vector3, size: Vector3, color: Color) -> void:
     add_child(n)
 
 func _city() -> void:
+    if FileAccess.file_exists("res://data/ekb_osm.json"):
+        _osm_city()
+        return
+    _fallback_city()
+
+func _osm_city() -> void:
+    _box(Vector3(0,-0.3,0), Vector3(6500,0.5,6500), Color(0.24,0.27,0.25))
+    var ground := StaticBody3D.new()
+    var shape := CollisionShape3D.new()
+    var box := BoxShape3D.new()
+    box.size = Vector3(6500,0.5,6500)
+    shape.shape = box
+    shape.position.y = -0.3
+    ground.add_child(shape)
+    add_child(ground)
+    var city := Node3D.new()
+    city.set_script(OSM_CITY_SCRIPT)
+    add_child(city)
+    for i in range(10):
+        var car := CharacterBody3D.new()
+        car.set_script(CAR_SCRIPT)
+        car.position = Vector3(-35.0+i*8.0,0.8,24.0 if i%2==0 else -24.0)
+        add_child(car)
+
+func _fallback_city() -> void:
     _box(Vector3(0,-0.3,0), Vector3(420,0.5,420), Color(0.24,0.27,0.25))
     var ground := StaticBody3D.new()
     var ground_shape := CollisionShape3D.new()
@@ -60,10 +86,10 @@ func _city() -> void:
             var w := rng.randf_range(9.0,17.0)
             var d := rng.randf_range(9.0,17.0)
             _box(Vector3(x*32.0,h*0.5,z*32.0), Vector3(w,h,d), Color(rng.randf_range(0.38,0.72),rng.randf_range(0.38,0.68),rng.randf_range(0.38,0.65)))
-    _box(Vector3(18,24,-18), Vector3(13,48,13), Color(0.35,0.42,0.48)) # Высоцкий
-    _box(Vector3(-20,7,18), Vector3(30,14,20), Color(0.66,0.55,0.42)) # Гринвич
-    _box(Vector3(0,0.15,0), Vector3(22,0.25,22), Color(0.65,0.60,0.48)) # Площадь 1905 года
-    _box(Vector3(75,12,55), Vector3(24,24,24), Color(0.58,0.35,0.31)) # Ельцин Центр
+    _box(Vector3(18,24,-18), Vector3(13,48,13), Color(0.35,0.42,0.48))
+    _box(Vector3(-20,7,18), Vector3(30,14,20), Color(0.66,0.55,0.42))
+    _box(Vector3(0,0.15,0), Vector3(22,0.25,22), Color(0.65,0.60,0.48))
+    _box(Vector3(75,12,55), Vector3(24,24,24), Color(0.58,0.35,0.31))
     for i in range(10):
         var car := CharacterBody3D.new()
         car.set_script(CAR_SCRIPT)
