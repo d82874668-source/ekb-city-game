@@ -36,10 +36,16 @@ func _build_from_osm(elements: Array) -> void:
 
     var road_count := 0
     var building_count := 0
+    var poi_count := 0
     for item in elements:
+        var tags: Dictionary = item.get("tags", {})
+        if item.get("type", "") == "node" and (tags.has("shop") or tags.has("amenity")):
+            if poi_count < 500 and nodes.has(int(item.id)):
+                _make_poi(nodes[int(item.id)], tags)
+                poi_count += 1
+            continue
         if item.get("type", "") != "way":
             continue
-        var tags: Dictionary = item.get("tags", {})
         var points := PackedVector2Array()
         for node_id in item.get("nodes", []):
             if nodes.has(int(node_id)):
@@ -52,7 +58,29 @@ func _build_from_osm(elements: Array) -> void:
         elif tags.has("building") and points.size() >= 4 and building_count < 1600:
             _make_building(points, tags)
             building_count += 1
-    print("OSM city loaded: ", road_count, " road ways, ", building_count, " building footprints.")
+    print("OSM city loaded: ", road_count, " road ways, ", building_count, " building footprints, ", poi_count, " shops and amenities.")
+
+func _make_poi(point: Vector2, tags: Dictionary) -> void:
+    var title := str(tags.get("name", ""))
+    if title.is_empty():
+        title = str(tags.get("shop", tags.get("amenity", "Объект")))
+    var marker := MeshInstance3D.new()
+    var mesh := CylinderMesh.new()
+    mesh.top_radius = 0.65
+    mesh.bottom_radius = 0.65
+    mesh.height = 1.2
+    marker.mesh = mesh
+    marker.position = Vector3(point.x, 0.6, point.y)
+    var mat := _material(Color(0.18, 0.48, 0.82) if tags.has("shop") else Color(0.18, 0.62, 0.38))
+    marker.material_override = mat
+    add_child(marker)
+    var label := Label3D.new()
+    label.text = title
+    label.position = Vector3(point.x, 2.0, point.y)
+    label.font_size = 30
+    label.pixel_size = 0.012
+    label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+    add_child(label)
 
 func _make_road(points: PackedVector2Array, kind: String) -> void:
     var width := 5.5
