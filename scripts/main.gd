@@ -84,10 +84,10 @@ func _box(pos: Vector3, size: Vector3, color: Color) -> void:
     add_child(n)
 
 func _city() -> void:
-    if FileAccess.file_exists("res://data/ekb_osm.json"):
-        _osm_city()
+    if not FileAccess.file_exists("res://data/ekb_osm.json"):
+        push_error("Required Yekaterinburg OSM dataset is missing. Refusing to generate a fictional fallback city.")
         return
-    _fallback_city()
+    _osm_city()
 
 func _osm_city() -> void:
     _box(Vector3(0,-0.3,0), Vector3(26000,0.5,26000), Color(0.24,0.27,0.25))
