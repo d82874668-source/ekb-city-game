@@ -170,12 +170,12 @@ func _add_crosswalks() -> void:
     for center in [Vector3(0, 0.08, -39), Vector3(39, 0.08, 0), Vector3(0, 0.08, 39), Vector3(-39, 0.08, 0)]:
         for stripe in range(7):
             var offset := (float(stripe) - 3.0) * 1.15
-            var position := center + Vector3(offset, 0.0, 0.0) if abs(center.z) > 0.1 else center + Vector3(0.0, 0.0, offset)
+            var stripe_position: Vector3 = center + Vector3(offset, 0.0, 0.0) if abs(center.z) > 0.1 else center + Vector3(0.0, 0.0, offset)
             var stripe_mesh := BoxMesh.new()
             stripe_mesh.size = Vector3(0.72, 0.035, 4.2) if abs(center.z) > 0.1 else Vector3(4.2, 0.035, 0.72)
             var stripe_node := MeshInstance3D.new()
             stripe_node.mesh = stripe_mesh
-            stripe_node.position = position
+            stripe_node.position = stripe_position
             var stripe_material := StandardMaterial3D.new()
             stripe_material.albedo_color = Color(0.9, 0.9, 0.86)
             stripe_node.material_override = stripe_material
