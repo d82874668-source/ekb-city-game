@@ -156,6 +156,9 @@ func _make_building(points: PackedVector2Array, tags: Dictionary) -> void:
         max_x = maxf(max_x, p.x)
         min_z = minf(min_z, p.y)
         max_z = maxf(max_z, p.y)
+    var footprint_center := Vector2((min_x + max_x) * 0.5, (min_z + max_z) * 0.5)
+    if _near_landmark(footprint_center):
+        return
     var sx := maxf(3.0, max_x-min_x)
     var sz := maxf(3.0, max_z-min_z)
     if sx > 180.0 or sz > 180.0:
@@ -206,3 +209,17 @@ func _make_building(points: PackedVector2Array, tags: Dictionary) -> void:
     collision.shape = collision_box
     body.add_child(collision)
     add_child(body)
+
+func _near_landmark(center: Vector2) -> bool:
+    var sites := [
+        {"lat": 56.83612, "lon": 60.61424, "radius": 48.0},
+        {"lat": 56.829056, "lon": 60.598854, "radius": 78.0},
+        {"lat": 56.844762, "lon": 60.590406, "radius": 75.0},
+        {"lat": 56.8390, "lon": 60.6060, "radius": 24.0},
+        {"lat": 56.84435, "lon": 60.60943, "radius": 42.0}
+    ]
+    for site in sites:
+        var p := _xy(float(site.lat), float(site.lon))
+        if center.distance_to(p) < float(site.radius):
+            return true
+    return false
