@@ -45,6 +45,43 @@ jobs:
           mkdir -p build
           godot --headless --path . --install-android-build-template --export-debug "Android" build/ekb-city-game.apk
           test -s build/ekb-city-game.apk
+
+      - name: Validate APK package, ABI, alignment and signature
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="build/ekb-city-game.apk"
+
+          # Reject truncated or implausibly small exports before publishing.
+          APK_SIZE=$(stat -c '%s' "$APK")
+          echo "APK size: $APK_SIZE bytes"
+          test "$APK_SIZE" -gt 10000000
+
+          # Verify the APK is a structurally valid ZIP and contains Android's manifest.
+          unzip -t "$APK"
+          unzip -l "$APK" | grep -q 'AndroidManifest.xml'
+          unzip -l "$APK" | grep -q 'classes.dex'
+
+          # Locate Android SDK validation tools installed in the build image.
+          APKSIGNER=$(find / -type f -name apksigner 2>/dev/null | head -n 1)
+          AAPT=$(find / -type f \( -name aapt -o -name aapt2 \) 2>/dev/null | head -n 1)
+          ZIPALIGN=$(find / -type f -name zipalign 2>/dev/null | head -n 1)
+          test -n "$APKSIGNER"
+          test -n "$AAPT"
+          test -n "$ZIPALIGN"
+
+          # Require a valid Android APK signature and 4-byte alignment.
+          "$APKSIGNER" verify --verbose --print-certs "$APK"
+          "$ZIPALIGN" -c -v 4 "$APK"
+
+          # Confirm package identity and that the Android 13+ device ABI is included.
+          BADGING=$("$AAPT" dump badging "$APK")
+          echo "$BADGING" | grep "^package: name='com.ekb.city'"
+          echo "$BADGING" | grep -q "sdkVersion:"
+          unzip -l "$APK" | grep -q 'lib/arm64-v8a/'
+
+          echo "APK validation passed. Only now may this build be published."
+
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
