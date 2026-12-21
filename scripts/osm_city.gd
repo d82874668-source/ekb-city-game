@@ -176,30 +176,20 @@ func _make_building(points: PackedVector2Array, tags: Dictionary) -> void:
     var facade_texture_path := "res://assets/textures/Concrete049_Color.jpg"
     if building_type in ["house", "detached", "terrace"]:
         facade_texture_path = "res://assets/textures/Bricks105_Color.jpg"
-    if ResourceLoader.exists(facade_texture_path):
-        var facade_material := StandardMaterial3D.new()
-        facade_material.albedo_texture = load(facade_texture_path)
-        facade_material.uv1_scale = Vector3(2.0, 2.0, 1.0)
-        facade_material.roughness = 0.88
-        var normal_texture_path := facade_texture_path.replace("_Color.jpg", "_NormalGL.jpg")
-        if ResourceLoader.exists(normal_texture_path):
-            facade_material.normal_enabled = true
-            facade_material.normal_texture = load(normal_texture_path)
-        instance.material_override = facade_material
-    else:
-        var facade := ShaderMaterial.new()
-        facade.shader = load("res://assets/materials/facade_windows.gdshader")
-        var facade_tint := Color(0.57, 0.55, 0.50)
-        if building_type in ["commercial", "retail", "office"]:
-            facade_tint = Color(0.48, 0.53, 0.56)
-        elif building_type in ["apartments", "residential", "house"]:
-            facade_tint = Color(0.66, 0.61, 0.53)
-        var floor_count := clampf(round(height / 3.1), 1.0, 35.0)
-        facade.set_shader_parameter("facade_color", facade_tint)
-        facade.set_shader_parameter("floors", floor_count)
-        facade.set_shader_parameter("columns", clampf(round(sx / 2.4), 2.0, 16.0))
-        facade.set_shader_parameter("window_color", Color(0.10, 0.17, 0.22))
-        instance.material_override = facade
+    var facade := ShaderMaterial.new()
+    facade.shader = load("res://assets/materials/facade_pbr.gdshader")
+    var facade_tint := Color(0.78, 0.75, 0.68)
+    if building_type in ["commercial", "retail", "office"]:
+        facade_tint = Color(0.68, 0.73, 0.76)
+    elif building_type in ["apartments", "residential", "house"]:
+        facade_tint = Color(0.82, 0.76, 0.65)
+    facade.set_shader_parameter("wall_texture", load(facade_texture_path) if ResourceLoader.exists(facade_texture_path) else null)
+    facade.set_shader_parameter("facade_tint", facade_tint)
+    facade.set_shader_parameter("floors", clampf(round(height / 3.1), 1.0, 35.0))
+    facade.set_shader_parameter("columns", clampf(round(sx / 2.8), 2.0, 18.0))
+    facade.set_shader_parameter("window_color", Color(0.055, 0.105, 0.15))
+    facade.set_shader_parameter("lit_color", Color(0.95, 0.72, 0.38))
+    instance.material_override = facade
     add_child(instance)
     var body := StaticBody3D.new()
     body.position = instance.position
