@@ -39,6 +39,7 @@ jobs:
           mv /root/.local/share/godot/export_templates/4.4.1.stable ~/.local/share/godot/export_templates/4.4.1.stable
 
       - name: Import project and validate scripts
+        shell: bash
         run: |
           set -o pipefail
           godot --headless --editor --path . --quit 2>&1 | tee /tmp/godot-import.log
