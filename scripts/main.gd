@@ -1,0 +1,100 @@
+extends Node3D
+const PLAYER_SCRIPT = preload("res://scripts/player.gd")
+const CAR_SCRIPT = preload("res://scripts/car.gd")
+var player: CharacterBody3D
+var money := 2500
+
+func _ready() -> void:
+    _environment()
+    _city()
+    _player()
+    _hud()
+
+func _environment() -> void:
+    var we := WorldEnvironment.new()
+    var e := Environment.new()
+    e.background_mode = Environment.BG_SKY
+    e.sky = Sky.new()
+    e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+    e.ambient_light_color = Color(0.72, 0.78, 0.86)
+    e.ambient_light_energy = 0.8
+    we.environment = e
+    add_child(we)
+    var sun := DirectionalLight3D.new()
+    sun.rotation_degrees = Vector3(-48, -32, 0)
+    sun.light_energy = 1.15
+    add_child(sun)
+
+func _box(pos: Vector3, size: Vector3, color: Color) -> void:
+    var m := BoxMesh.new()
+    m.size = size
+    var n := MeshInstance3D.new()
+    n.mesh = m
+    n.position = pos
+    var mat := StandardMaterial3D.new()
+    mat.albedo_color = color
+    n.material_override = mat
+    add_child(n)
+
+func _city() -> void:
+    _box(Vector3(0,-0.3,0), Vector3(420,0.5,420), Color(0.24,0.27,0.25))
+    for i in range(-5,6):
+        var p := float(i) * 32.0
+        _box(Vector3(p,-0.02,0), Vector3(12,0.12,420), Color(0.12,0.13,0.14))
+        _box(Vector3(0,-0.01,p), Vector3(420,0.12,12), Color(0.12,0.13,0.14))
+    var rng := RandomNumberGenerator.new()
+    rng.seed = 1905
+    for x in range(-5,6):
+        for z in range(-5,6):
+            if abs(x) <= 1 and abs(z) <= 1:
+                continue
+            var h := rng.randf_range(9.0,38.0)
+            var w := rng.randf_range(9.0,17.0)
+            var d := rng.randf_range(9.0,17.0)
+            _box(Vector3(x*32.0,h*0.5,z*32.0), Vector3(w,h,d), Color(rng.randf_range(0.38,0.72),rng.randf_range(0.38,0.68),rng.randf_range(0.38,0.65)))
+    _box(Vector3(18,24,-18), Vector3(13,48,13), Color(0.35,0.42,0.48)) # Высоцкий
+    _box(Vector3(-20,7,18), Vector3(30,14,20), Color(0.66,0.55,0.42)) # Гринвич
+    _box(Vector3(0,0.15,0), Vector3(22,0.25,22), Color(0.65,0.60,0.48)) # Площадь 1905 года
+    _box(Vector3(75,12,55), Vector3(24,24,24), Color(0.58,0.35,0.31)) # Ельцин Центр
+    for i in range(10):
+        var car := CharacterBody3D.new()
+        car.set_script(CAR_SCRIPT)
+        car.position = Vector3(-120+i*25,0.8,20 if i%2==0 else -20)
+        add_child(car)
+
+func _player() -> void:
+    player = CharacterBody3D.new()
+    player.set_script(PLAYER_SCRIPT)
+    player.position = Vector3(0,1.1,25)
+    add_child(player)
+
+func _hud() -> void:
+    var layer := CanvasLayer.new()
+    add_child(layer)
+    var label := Label.new()
+    label.position = Vector2(18,18)
+    label.add_theme_font_size_override("font_size",22)
+    label.text = "ЕКБ • Город без границ    ₽ %d\nИсследуй город • Свайп справа — обзор" % money
+    layer.add_child(label)
+    var shop := Button.new()
+    shop.text = "МАГАЗИН"
+    shop.position = Vector2(18,100)
+    shop.size = Vector2(150,54)
+    shop.pressed.connect(_shop)
+    layer.add_child(shop)
+    var car := Button.new()
+    car.text = "СЕСТЬ / ВЫЙТИ"
+    car.position = Vector2(18,164)
+    car.size = Vector2(190,54)
+    car.pressed.connect(_car)
+    layer.add_child(car)
+
+func _shop() -> void:
+    var dialog := AcceptDialog.new()
+    dialog.title = "Магазин у дома"
+    dialog.dialog_text = "Мини-маркет\nВода — 80 ₽\nПерекус — 150 ₽\nКофе — 180 ₽"
+    add_child(dialog)
+    dialog.popup_centered()
+
+func _car() -> void:
+    player.toggle_vehicle()
