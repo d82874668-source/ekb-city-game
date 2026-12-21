@@ -52,6 +52,14 @@ func _build_from_osm(elements: Array) -> void:
                 points.append(nodes[int(node_id)])
         if points.size() < 2:
             continue
+        if (tags.has("shop") or tags.has("amenity")) and not tags.has("highway"):
+            var center := Vector2.ZERO
+            for point in points:
+                center += point
+            center /= float(points.size())
+            if poi_count < 700:
+                _make_poi(center, tags)
+                poi_count += 1
         if tags.has("highway") and road_count < 900:
             _make_road(points, str(tags.get("highway", "residential")))
             road_count += 1
