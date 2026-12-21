@@ -51,6 +51,12 @@ jobs:
             exit 1
           fi
 
+      - name: Set unique Android version code
+        run: |
+          sed -i "s/^version\\/code=1$/version\\/code=${GITHUB_RUN_NUMBER}/" export_presets.cfg
+          sed -i "s/^version\\/name=\"0.1.0\"$/version\\/name=\"0.1.${GITHUB_RUN_NUMBER}\"/" export_presets.cfg
+          grep -E '^version/(code|name)=' export_presets.cfg
+
       - name: Build APK
         run: |
           mkdir -p build
