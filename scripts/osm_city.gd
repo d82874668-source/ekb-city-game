@@ -116,12 +116,34 @@ func _make_road(points: PackedVector2Array, kind: String) -> void:
         instance.position = Vector3((a.x+b.x)*0.5, 0.02, (a.y+b.y)*0.5)
         instance.rotation.y = atan2(delta.x, delta.y)
         if width > 3.0:
-            var road_material := ShaderMaterial.new()
-            road_material.shader = load("res://assets/materials/asphalt.gdshader")
-            road_material.set_shader_parameter("asphalt_color", Color(0.105, 0.115, 0.12))
-            instance.material_override = road_material
+            var asphalt_path := "res://assets/textures/Asphalt033_Color.jpg"
+            if ResourceLoader.exists(asphalt_path):
+                var road_material := StandardMaterial3D.new()
+                road_material.albedo_texture = load(asphalt_path)
+                road_material.uv1_scale = Vector3(2.0, 2.0, 1.0)
+                var normal_path := "res://assets/textures/Asphalt033_NormalGL.jpg"
+                if ResourceLoader.exists(normal_path):
+                    road_material.normal_enabled = true
+                    road_material.normal_texture = load(normal_path)
+                var roughness_path := "res://assets/textures/Asphalt033_Roughness.jpg"
+                if ResourceLoader.exists(roughness_path):
+                    road_material.roughness_texture = load(roughness_path)
+                road_material.roughness = 0.95
+                instance.material_override = road_material
+            else:
+                var road_material := ShaderMaterial.new()
+                road_material.shader = load("res://assets/materials/asphalt.gdshader")
+                road_material.set_shader_parameter("asphalt_color", Color(0.105, 0.115, 0.12))
+                instance.material_override = road_material
         else:
-            instance.material_override = _material(Color(0.39, 0.38, 0.34))
+            var sidewalk_path := "res://assets/textures/Concrete049_Color.jpg"
+            if ResourceLoader.exists(sidewalk_path):
+                var sidewalk_material := StandardMaterial3D.new()
+                sidewalk_material.albedo_texture = load(sidewalk_path)
+                sidewalk_material.uv1_scale = Vector3(2.0, 2.0, 1.0)
+                instance.material_override = sidewalk_material
+            else:
+                instance.material_override = _material(Color(0.39, 0.38, 0.34))
         add_child(instance)
 
 func _make_building(points: PackedVector2Array, tags: Dictionary) -> void:
@@ -147,20 +169,34 @@ func _make_building(points: PackedVector2Array, tags: Dictionary) -> void:
     var instance := MeshInstance3D.new()
     instance.mesh = mesh
     instance.position = Vector3((min_x+max_x)*0.5, height*0.5, (min_z+max_z)*0.5)
-    var facade := ShaderMaterial.new()
-    facade.shader = load("res://assets/materials/facade_windows.gdshader")
     var building_type := str(tags.get("building", ""))
-    var facade_tint := Color(0.57, 0.55, 0.50)
-    if building_type in ["commercial", "retail", "office"]:
-        facade_tint = Color(0.48, 0.53, 0.56)
-    elif building_type in ["apartments", "residential", "house"]:
-        facade_tint = Color(0.66, 0.61, 0.53)
-    var floor_count := clampf(round(height / 3.1), 1.0, 35.0)
-    facade.set_shader_parameter("facade_color", facade_tint)
-    facade.set_shader_parameter("floors", floor_count)
-    facade.set_shader_parameter("columns", clampf(round(sx / 2.4), 2.0, 16.0))
-    facade.set_shader_parameter("window_color", Color(0.10, 0.17, 0.22))
-    instance.material_override = facade
+    var facade_texture_path := "res://assets/textures/Concrete049_Color.jpg"
+    if building_type in ["house", "detached", "terrace"]:
+        facade_texture_path = "res://assets/textures/Bricks105_Color.jpg"
+    if ResourceLoader.exists(facade_texture_path):
+        var facade_material := StandardMaterial3D.new()
+        facade_material.albedo_texture = load(facade_texture_path)
+        facade_material.uv1_scale = Vector3(2.0, 2.0, 1.0)
+        facade_material.roughness = 0.88
+        var normal_texture_path := facade_texture_path.replace("_Color.jpg", "_NormalGL.jpg")
+        if ResourceLoader.exists(normal_texture_path):
+            facade_material.normal_enabled = true
+            facade_material.normal_texture = load(normal_texture_path)
+        instance.material_override = facade_material
+    else:
+        var facade := ShaderMaterial.new()
+        facade.shader = load("res://assets/materials/facade_windows.gdshader")
+        var facade_tint := Color(0.57, 0.55, 0.50)
+        if building_type in ["commercial", "retail", "office"]:
+            facade_tint = Color(0.48, 0.53, 0.56)
+        elif building_type in ["apartments", "residential", "house"]:
+            facade_tint = Color(0.66, 0.61, 0.53)
+        var floor_count := clampf(round(height / 3.1), 1.0, 35.0)
+        facade.set_shader_parameter("facade_color", facade_tint)
+        facade.set_shader_parameter("floors", floor_count)
+        facade.set_shader_parameter("columns", clampf(round(sx / 2.4), 2.0, 16.0))
+        facade.set_shader_parameter("window_color", Color(0.10, 0.17, 0.22))
+        instance.material_override = facade
     add_child(instance)
     var body := StaticBody3D.new()
     body.position = instance.position
