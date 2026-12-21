@@ -2,6 +2,7 @@ extends Node3D
 const PLAYER_SCRIPT = preload("res://scripts/player.gd")
 const CAR_SCRIPT = preload("res://scripts/car.gd")
 const OSM_CITY_SCRIPT = preload("res://scripts/osm_city.gd")
+const EKB_LANDMARKS_SCRIPT = preload("res://scripts/ekb_landmarks.gd")
 const PEDESTRIAN_SCRIPT = preload("res://scripts/pedestrian.gd")
 const TRAFFIC_CAR_SCRIPT = preload("res://scripts/traffic_car.gd")
 const TRAFFIC_LIGHT_SCRIPT = preload("res://scripts/traffic_light.gd")
@@ -29,6 +30,10 @@ func _ready() -> void:
     _load_progress()
     _environment()
     _city()
+    if FileAccess.file_exists("res://data/ekb_osm.json"):
+        var landmarks := Node3D.new()
+        landmarks.set_script(EKB_LANDMARKS_SCRIPT)
+        add_child(landmarks)
     _player()
     _hud()
     last_player_position = player.global_position
