@@ -2,6 +2,8 @@ extends Node3D
 const PLAYER_SCRIPT = preload("res://scripts/player.gd")
 const CAR_SCRIPT = preload("res://scripts/car.gd")
 const OSM_CITY_SCRIPT = preload("res://scripts/osm_city.gd")
+const PEDESTRIAN_SCRIPT = preload("res://scripts/pedestrian.gd")
+const TRAFFIC_CAR_SCRIPT = preload("res://scripts/traffic_car.gd")
 var player: CharacterBody3D
 var money := 2500
 var balance_label: Label
@@ -65,11 +67,7 @@ func _osm_city() -> void:
     var city := Node3D.new()
     city.set_script(OSM_CITY_SCRIPT)
     add_child(city)
-    for i in range(10):
-        var car := CharacterBody3D.new()
-        car.set_script(CAR_SCRIPT)
-        car.position = Vector3(-35.0+i*8.0,0.8,24.0 if i%2==0 else -24.0)
-        add_child(car)
+    _ambient_life(true)
 
 func _fallback_city() -> void:
     _box(Vector3(0,-0.3,0), Vector3(420,0.5,420), Color(0.24,0.27,0.25))
@@ -99,11 +97,36 @@ func _fallback_city() -> void:
     _box(Vector3(-20,7,18), Vector3(30,14,20), Color(0.66,0.55,0.42))
     _box(Vector3(0,0.15,0), Vector3(22,0.25,22), Color(0.65,0.60,0.48))
     _box(Vector3(75,12,55), Vector3(24,24,24), Color(0.58,0.35,0.31))
-    for i in range(10):
-        var car := CharacterBody3D.new()
-        car.set_script(CAR_SCRIPT)
-        car.position = Vector3(3,0.8,25) if i == 0 else Vector3(-120+i*25,0.8,20 if i%2==0 else -20)
-        add_child(car)
+    _ambient_life(false)
+
+
+func _ambient_life(use_osm: bool) -> void:
+    var rng := RandomNumberGenerator.new()
+    rng.seed = 20261222
+    var route: Array[Vector3] = [
+        Vector3(-32, 0.1, -32), Vector3(0, 0.1, -32),
+        Vector3(32, 0.1, -32), Vector3(32, 0.1, 0),
+        Vector3(32, 0.1, 32), Vector3(0, 0.1, 32),
+        Vector3(-32, 0.1, 32), Vector3(-32, 0.1, 0)
+    ]
+    for i in range(8):
+        var traffic := CharacterBody3D.new()
+        traffic.set_script(TRAFFIC_CAR_SCRIPT)
+        var start_index := (i * 3) % route.size()
+        traffic.global_position = route[start_index]
+        add_child(traffic)
+        traffic.set_route(route, start_index, rng.randf_range(6.0, 9.0))
+    for i in range(22):
+        var pedestrian := CharacterBody3D.new()
+        pedestrian.set_script(PEDESTRIAN_SCRIPT)
+        var along := rng.randf_range(-125.0, 125.0) if use_osm else rng.randf_range(-175.0, 175.0)
+        var side := rng.randf_range(7.5, 10.0) * (1.0 if i % 2 == 0 else -1.0)
+        if i % 4 < 2:
+            pedestrian.position = Vector3(side, 0.1, along)
+        else:
+            pedestrian.position = Vector3(along, 0.1, side)
+        add_child(pedestrian)
+    print("Ambient city life: 8 traffic cars and 22 pedestrians spawned.")
 
 func _player() -> void:
     player = CharacterBody3D.new()
