@@ -8,6 +8,8 @@ var balance_label: Label
 var status_label: Label
 var interior_root: Node3D
 var exit_shop_button: Button
+var checkout_button: Button
+var shop_button: Button
 var saved_player_position := Vector3.ZERO
 
 func _ready() -> void:
@@ -126,12 +128,12 @@ func _hud() -> void:
     attribution.add_theme_font_size_override("font_size", 12)
     attribution.text = "Картографические данные © OpenStreetMap contributors"
     layer.add_child(attribution)
-    var shop := Button.new()
-    shop.text = "МАГАЗИН РЯДОМ"
-    shop.position = Vector2(18,100)
-    shop.size = Vector2(150,54)
-    shop.pressed.connect(_shop)
-    layer.add_child(shop)
+    shop_button = Button.new()
+    shop_button.text = "МАГАЗИН РЯДОМ"
+    shop_button.position = Vector2(18,100)
+    shop_button.size = Vector2(190,54)
+    shop_button.pressed.connect(_shop)
+    layer.add_child(shop_button)
     exit_shop_button = Button.new()
     exit_shop_button.text = "ВЫЙТИ ИЗ МАГАЗИНА"
     exit_shop_button.position = Vector2(18, 100)
@@ -139,6 +141,13 @@ func _hud() -> void:
     exit_shop_button.visible = false
     exit_shop_button.pressed.connect(_exit_shop)
     layer.add_child(exit_shop_button)
+    checkout_button = Button.new()
+    checkout_button.text = "КАССА • КУПИТЬ"
+    checkout_button.position = Vector2(18, 164)
+    checkout_button.size = Vector2(190, 54)
+    checkout_button.visible = false
+    checkout_button.pressed.connect(_checkout)
+    layer.add_child(checkout_button)
     var car := Button.new()
     car.text = "СЕСТЬ / ВЫЙТИ"
     car.position = Vector2(18,164)
@@ -171,6 +180,8 @@ func _enter_shop(shop_name: String, shop_kind: String) -> void:
     player.global_position = interior_root.global_position + Vector3(0, 0, 3)
     player.velocity = Vector3.ZERO
     exit_shop_button.visible = true
+    checkout_button.visible = true
+    shop_button.visible = false
     status_label.text = "Ты внутри: " + shop_name + ". Подойди к кассе для покупок."
 
 func _interior_box(parent: Node3D, pos: Vector3, size: Vector3, color: Color) -> void:
@@ -186,6 +197,14 @@ func _interior_box(parent: Node3D, pos: Vector3, size: Vector3, color: Color) ->
 
 func _build_shop_interior(kind: String) -> void:
     _interior_box(interior_root, Vector3(0, -0.15, 0), Vector3(16, 0.3, 14), Color(0.55, 0.53, 0.47))
+    var floor_body := StaticBody3D.new()
+    var floor_collision := CollisionShape3D.new()
+    var floor_shape := BoxShape3D.new()
+    floor_shape.size = Vector3(16, 0.3, 14)
+    floor_collision.shape = floor_shape
+    floor_collision.position.y = -0.15
+    floor_body.add_child(floor_collision)
+    interior_root.add_child(floor_body)
     _interior_box(interior_root, Vector3(0, 2, -7), Vector3(16, 4, 0.3), Color(0.82, 0.81, 0.75))
     _interior_box(interior_root, Vector3(-8, 2, 0), Vector3(0.3, 4, 14), Color(0.82, 0.81, 0.75))
     _interior_box(interior_root, Vector3(8, 2, 0), Vector3(0.3, 4, 14), Color(0.82, 0.81, 0.75))
@@ -201,6 +220,19 @@ func _build_shop_interior(kind: String) -> void:
     sign.pixel_size = 0.012
     interior_root.add_child(sign)
 
+func _checkout() -> void:
+    var dialog := AcceptDialog.new()
+    dialog.title = active_shop_name + " • Касса"
+    dialog.dialog_text = "Выбери товар для покупки. Баланс: " + str(money) + " ₽"
+    var water := dialog.add_button("Вода — 80 ₽")
+    water.pressed.connect(func(): _buy_item("Вода", 80))
+    var snack := dialog.add_button("Перекус — 150 ₽")
+    snack.pressed.connect(func(): _buy_item("Перекус", 150))
+    var coffee := dialog.add_button("Кофе — 180 ₽")
+    coffee.pressed.connect(func(): _buy_item("Кофе", 180))
+    add_child(dialog)
+    dialog.popup_centered()
+
 func _exit_shop() -> void:
     if interior_root == null:
         return
@@ -209,6 +241,8 @@ func _exit_shop() -> void:
     player.global_position = saved_player_position
     player.velocity = Vector3.ZERO
     exit_shop_button.visible = false
+    checkout_button.visible = false
+    shop_button.visible = true
     status_label.text = "Ты вышел из магазина."
 
 func _buy_item(item: String, price: int) -> void:
