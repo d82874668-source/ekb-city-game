@@ -183,7 +183,11 @@ func _make_building(points: PackedVector2Array, tags: Dictionary) -> void:
         facade_tint = Color(0.68, 0.73, 0.76)
     elif building_type in ["apartments", "residential", "house"]:
         facade_tint = Color(0.82, 0.76, 0.65)
-    facade.set_shader_parameter("wall_texture", load(facade_texture_path) if ResourceLoader.exists(facade_texture_path) else null)
+    if ResourceLoader.exists(facade_texture_path):
+        facade.set_shader_parameter("wall_texture", load(facade_texture_path))
+        facade.set_shader_parameter("has_wall_texture", true)
+    else:
+        facade.set_shader_parameter("has_wall_texture", false)
     facade.set_shader_parameter("facade_tint", facade_tint)
     facade.set_shader_parameter("floors", clampf(round(height / 3.1), 1.0, 35.0))
     facade.set_shader_parameter("columns", clampf(round(sx / 2.8), 2.0, 18.0))
