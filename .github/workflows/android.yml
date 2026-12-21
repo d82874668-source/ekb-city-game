@@ -13,6 +13,10 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Install Python for OSM data fetch
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends python3
       - name: Fetch central Yekaterinburg OpenStreetMap data
         run: python3 tools/fetch_osm.py
       - name: Prepare Godot Android environment
