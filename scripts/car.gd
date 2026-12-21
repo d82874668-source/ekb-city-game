@@ -5,21 +5,27 @@ var drive_input := Vector2.ZERO
 
 func _ready() -> void:
     add_to_group("cars")
-    var body := MeshInstance3D.new()
-    var mesh := BoxMesh.new()
-    mesh.size = Vector3(2.2, 1.0, 4.2)
-    body.mesh = mesh
-    var mat := StandardMaterial3D.new()
-    mat.albedo_color = Color(0.18, 0.32, 0.62)
-    body.material_override = mat
-    body.position.y = 0.65
-    add_child(body)
+    var visual := _load_vehicle_model("sedan")
+    if visual != null:
+        visual.position.y = 0.0
+        add_child(visual)
+    else:
+        push_error("CC0 sedan model missing; refusing primitive car placeholder.")
     var col := CollisionShape3D.new()
     var shape := BoxShape3D.new()
-    shape.size = Vector3(2.2, 1.4, 4.2)
+    shape.size = Vector3(2.0, 1.5, 4.4)
     col.shape = shape
-    col.position.y = 0.7
+    col.position.y = 0.75
     add_child(col)
+
+func _load_vehicle_model(model_name: String) -> Node3D:
+    var path := "res://assets/vehicles/" + model_name + ".glb"
+    if not ResourceLoader.exists(path):
+        return null
+    var packed := load(path) as PackedScene
+    if packed == null:
+        return null
+    return packed.instantiate() as Node3D
 
 func _physics_process(delta: float) -> void:
     if occupied:
