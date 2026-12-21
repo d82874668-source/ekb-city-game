@@ -1,5 +1,8 @@
 name: Build Android APK
 
+permissions:
+  contents: write
+
 concurrency:
   group: android-apk-${{ github.ref }}
   cancel-in-progress: true
@@ -48,3 +51,11 @@ jobs:
           name: ekb-city-game-android
           path: build/ekb-city-game.apk
           if-no-files-found: error
+
+      - name: Publish direct APK download
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: android-build-${{ github.run_number }}
+          name: Android build ${{ github.run_number }}
+          files: build/ekb-city-game.apk
+          generate_release_notes: false
