@@ -11,6 +11,8 @@ var exit_shop_button: Button
 var checkout_button: Button
 var shop_button: Button
 var saved_player_position := Vector3.ZERO
+var active_shop_name := "Магазин"
+var car_button: Button
 
 func _ready() -> void:
     _environment()
@@ -148,12 +150,12 @@ func _hud() -> void:
     checkout_button.visible = false
     checkout_button.pressed.connect(_checkout)
     layer.add_child(checkout_button)
-    var car := Button.new()
-    car.text = "СЕСТЬ / ВЫЙТИ"
-    car.position = Vector2(18,164)
-    car.size = Vector2(190,54)
-    car.pressed.connect(_car)
-    layer.add_child(car)
+    car_button = Button.new()
+    car_button.text = "СЕСТЬ / ВЫЙТИ"
+    car_button.position = Vector2(18,164)
+    car_button.size = Vector2(190,54)
+    car_button.pressed.connect(_car)
+    layer.add_child(car_button)
 
 func _shop() -> void:
     var nearest: Node3D
@@ -172,6 +174,7 @@ func _enter_shop(shop_name: String, shop_kind: String) -> void:
     if interior_root != null:
         interior_root.queue_free()
     saved_player_position = player.global_position
+    active_shop_name = shop_name
     interior_root = Node3D.new()
     interior_root.name = "ShopInterior"
     interior_root.position = Vector3(10000, 0, 10000)
@@ -182,6 +185,7 @@ func _enter_shop(shop_name: String, shop_kind: String) -> void:
     exit_shop_button.visible = true
     checkout_button.visible = true
     shop_button.visible = false
+    car_button.visible = false
     status_label.text = "Ты внутри: " + shop_name + ". Подойди к кассе для покупок."
 
 func _interior_box(parent: Node3D, pos: Vector3, size: Vector3, color: Color) -> void:
@@ -209,12 +213,25 @@ func _build_shop_interior(kind: String) -> void:
     _interior_box(interior_root, Vector3(-8, 2, 0), Vector3(0.3, 4, 14), Color(0.82, 0.81, 0.75))
     _interior_box(interior_root, Vector3(8, 2, 0), Vector3(0.3, 4, 14), Color(0.82, 0.81, 0.75))
     _interior_box(interior_root, Vector3(0, 4, 0), Vector3(16, 0.3, 14), Color(0.91, 0.90, 0.84))
-    _interior_box(interior_root, Vector3(-4.5, 1.1, -2), Vector3(1.2, 2.2, 5), Color(0.48, 0.31, 0.19))
-    _interior_box(interior_root, Vector3(0, 1.1, -2), Vector3(1.2, 2.2, 5), Color(0.48, 0.31, 0.19))
-    _interior_box(interior_root, Vector3(4.5, 1.1, -2), Vector3(1.2, 2.2, 5), Color(0.48, 0.31, 0.19))
+    var shelf_color := Color(0.48, 0.31, 0.19)
+    var product_color := Color(0.22, 0.62, 0.78)
+    if kind in ["supermarket", "convenience", "department_store"]:
+        shelf_color = Color(0.30, 0.34, 0.39)
+        product_color = Color(0.25, 0.72, 0.38)
+    elif kind in ["clothes", "shoes"]:
+        shelf_color = Color(0.38, 0.29, 0.24)
+        product_color = Color(0.72, 0.36, 0.28)
+    elif kind in ["bakery", "confectionery"]:
+        shelf_color = Color(0.52, 0.34, 0.19)
+        product_color = Color(0.86, 0.62, 0.28)
+    for shelf_x in [-4.5, 0.0, 4.5]:
+        _interior_box(interior_root, Vector3(shelf_x, 1.1, -2), Vector3(1.2, 2.2, 5), shelf_color)
+        for shelf_y in [0.55, 1.15, 1.75]:
+            for shelf_z in [-3.6, -2.0, -0.4]:
+                _interior_box(interior_root, Vector3(shelf_x, shelf_y, shelf_z), Vector3(0.48, 0.32, 0.42), product_color)
     _interior_box(interior_root, Vector3(0, 0.65, 4.5), Vector3(5, 1.3, 1.2), Color(0.24, 0.28, 0.32))
     var sign := Label3D.new()
-    sign.text = kind.to_upper() + " • КАССА"
+    sign.text = active_shop_name.to_upper() + " • КАССА"
     sign.position = Vector3(0, 3, 4.5)
     sign.font_size = 48
     sign.pixel_size = 0.012
@@ -243,6 +260,7 @@ func _exit_shop() -> void:
     exit_shop_button.visible = false
     checkout_button.visible = false
     shop_button.visible = true
+    car_button.visible = true
     status_label.text = "Ты вышел из магазина."
 
 func _buy_item(item: String, price: int) -> void:
