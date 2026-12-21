@@ -21,6 +21,7 @@ var quest_label: Label
 var quest_stage := 0
 var quest_distance := 0.0
 var last_player_position := Vector3.ZERO
+var last_saved_distance_bucket := 0
 
 func _ready() -> void:
     _load_progress()
@@ -38,6 +39,11 @@ func _process(_delta: float) -> void:
     if player.vehicle != null:
         quest_distance += last_player_position.distance_to(current_position)
     last_player_position = current_position
+    _refresh_quest_text()
+    var distance_bucket := int(quest_distance / 10.0)
+    if distance_bucket > last_saved_distance_bucket:
+        last_saved_distance_bucket = distance_bucket
+        _save_progress()
     if quest_distance >= 100.0:
         quest_stage = 2
         status_label.text = "Задание выполнено! Ты освоил городское движение."
