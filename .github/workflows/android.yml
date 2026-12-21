@@ -32,6 +32,9 @@ jobs:
       - name: Fetch real Yekaterinburg transit routes 74 and 1
         run: timeout 60s python3 tools/fetch_transit.py || echo '::warning::OSM transit fetch timed out or failed; game will use clearly labelled demo transit.'
 
+      - name: Fetch free CC0 PBR textures
+        run: timeout 240s python3 tools/fetch_textures.py || echo '::warning::Texture download failed; procedural materials will be used.'
+
       - name: Prepare Godot Android environment
         run: |
           mkdir -p ~/.local/share/godot/export_templates ~/.config
