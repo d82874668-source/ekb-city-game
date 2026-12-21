@@ -1,5 +1,9 @@
 name: Build Android APK
 
+concurrency:
+  group: android-apk-${{ github.ref }}
+  cancel-in-progress: true
+
 on:
   workflow_dispatch:
   push:
@@ -18,9 +22,9 @@ jobs:
           apt-get update
           apt-get install -y --no-install-recommends python3
       - name: Fetch central Yekaterinburg OpenStreetMap data
-        run: python3 tools/fetch_osm.py || echo '::warning::Overpass is unreachable in this runner; build continues with the bundled fallback city.'
+        run: timeout 60s python3 tools/fetch_osm.py || echo '::warning::OSM fetch timed out or failed; build continues with the bundled fallback city.'
       - name: Fetch real Yekaterinburg transit routes 74 and 1
-        run: python3 tools/fetch_transit.py || echo '::warning::OSM transit relations unavailable; game will use clearly labelled demo transit.'
+        run: timeout 60s python3 tools/fetch_transit.py || echo '::warning::OSM transit fetch timed out or failed; game will use clearly labelled demo transit.'
       - name: Prepare Godot Android environment
         run: |
           mkdir -p ~/.local/share/godot/export_templates ~/.config
