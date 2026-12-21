@@ -35,6 +35,9 @@ jobs:
       - name: Fetch free CC0 PBR textures
         run: timeout 240s python3 tools/fetch_textures.py || echo '::warning::Texture download failed; procedural materials will be used.'
 
+      - name: Download verified CC0 3D vehicle models
+        run: python3 tools/fetch_vehicle_assets.py
+
       - name: Prepare Godot Android environment
         run: |
           mkdir -p ~/.local/share/godot/export_templates ~/.config
