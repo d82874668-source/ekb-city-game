@@ -38,6 +38,14 @@ func _box(pos: Vector3, size: Vector3, color: Color) -> void:
 
 func _city() -> void:
     _box(Vector3(0,-0.3,0), Vector3(420,0.5,420), Color(0.24,0.27,0.25))
+    var ground := StaticBody3D.new()
+    var ground_shape := CollisionShape3D.new()
+    var ground_box := BoxShape3D.new()
+    ground_box.size = Vector3(420,0.5,420)
+    ground_shape.shape = ground_box
+    ground_shape.position.y = -0.3
+    ground.add_child(ground_shape)
+    add_child(ground)
     for i in range(-5,6):
         var p := float(i) * 32.0
         _box(Vector3(p,-0.02,0), Vector3(12,0.12,420), Color(0.12,0.13,0.14))
