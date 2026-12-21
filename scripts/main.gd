@@ -16,12 +16,33 @@ var shop_button: Button
 var saved_player_position := Vector3.ZERO
 var active_shop_name := "Магазин"
 var car_button: Button
+var inventory: Dictionary = {}
+var quest_label: Label
+var quest_stage := 0
+var quest_distance := 0.0
+var last_player_position := Vector3.ZERO
 
 func _ready() -> void:
+    _load_progress()
     _environment()
     _city()
     _player()
     _hud()
+    last_player_position = player.global_position
+    _refresh_quest_text()
+
+func _process(_delta: float) -> void:
+    if player == null or quest_stage != 1:
+        return
+    var current_position := player.global_position
+    if player.vehicle != null:
+        quest_distance += last_player_position.distance_to(current_position)
+    last_player_position = current_position
+    if quest_distance >= 100.0:
+        quest_stage = 2
+        status_label.text = "Задание выполнено! Ты освоил городское движение."
+        _save_progress()
+        _refresh_quest_text()
 
 func _environment() -> void:
     var we := WorldEnvironment.new()
@@ -171,6 +192,10 @@ func _hud() -> void:
     status_label.add_theme_font_size_override("font_size", 16)
     status_label.text = "Добро пожаловать в Екатеринбург!"
     layer.add_child(status_label)
+    quest_label = Label.new()
+    quest_label.position = Vector2(18, 250)
+    quest_label.add_theme_font_size_override("font_size", 16)
+    layer.add_child(quest_label)
     var attribution := Label.new()
     attribution.position = Vector2(18, 220)
     attribution.add_theme_font_size_override("font_size", 12)
@@ -314,8 +339,48 @@ func _buy_item(item: String, price: int) -> void:
         status_label.text = "Не хватает денег на покупку: " + item
         return
     money -= price
+    inventory[item] = int(inventory.get(item, 0)) + 1
+    if quest_stage == 0:
+        quest_stage = 1
+        quest_distance = 0.0
+        status_label.text = "Первый этап выполнен! Теперь проедь 100 метров за рулём."
+        _refresh_quest_text()
+    _save_progress()
     balance_label.text = "ЕКБ • Город без границ    ₽ %d\nИсследуй город • Свайп справа — обзор" % money
     status_label.text = "Куплено: " + item + " за " + str(price) + " ₽"
 
 func _car() -> void:
     player.toggle_vehicle()
+    last_player_position = player.global_position
+    if quest_stage == 1 and player.vehicle != null:
+        status_label.text = "Отлично! Проедь 100 метров, чтобы завершить задание."
+
+func _refresh_quest_text() -> void:
+    if quest_label == null:
+        return
+    if quest_stage == 0:
+        quest_label.text = "ЗАДАНИЕ 1/2 • Купи любой товар в магазине"
+    elif quest_stage == 1:
+        quest_label.text = "ЗАДАНИЕ 2/2 • Проедь 100 м на машине (%.0f/100 м)" % minf(quest_distance, 100.0)
+    else:
+        quest_label.text = "ЗАДАНИЯ ВЫПОЛНЕНЫ • Прогресс сохранён"
+
+func _save_progress() -> void:
+    var config := ConfigFile.new()
+    config.set_value("player", "money", money)
+    config.set_value("player", "inventory", inventory)
+    config.set_value("quests", "stage", quest_stage)
+    config.set_value("quests", "distance", quest_distance)
+    var error := config.save("user://savegame.cfg")
+    if error != OK:
+        push_warning("Could not save game progress: " + str(error))
+
+func _load_progress() -> void:
+    var config := ConfigFile.new()
+    var error := config.load("user://savegame.cfg")
+    if error != OK:
+        return
+    money = int(config.get_value("player", "money", money))
+    inventory = config.get_value("player", "inventory", {})
+    quest_stage = int(config.get_value("quests", "stage", 0))
+    quest_distance = float(config.get_value("quests", "distance", 0.0))
