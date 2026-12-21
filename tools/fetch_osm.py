@@ -12,6 +12,8 @@ query = f"""[out:json][timeout:120];
 (
   way["highway"]({SOUTH},{WEST},{NORTH},{EAST});
   way["building"]({SOUTH},{WEST},{NORTH},{EAST});
+  node["shop"]({SOUTH},{WEST},{NORTH},{EAST});
+  node["amenity"~"fuel|restaurant|cafe|bank|pharmacy|fast_food|supermarket"]({SOUTH},{WEST},{NORTH},{EAST});
 );
 (._;>;);
 out body;"""
