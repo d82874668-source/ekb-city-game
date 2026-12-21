@@ -4,6 +4,7 @@ const CAR_SCRIPT = preload("res://scripts/car.gd")
 const OSM_CITY_SCRIPT = preload("res://scripts/osm_city.gd")
 const PEDESTRIAN_SCRIPT = preload("res://scripts/pedestrian.gd")
 const TRAFFIC_CAR_SCRIPT = preload("res://scripts/traffic_car.gd")
+const TRAFFIC_LIGHT_SCRIPT = preload("res://scripts/traffic_light.gd")
 var player: CharacterBody3D
 var money := 2500
 var balance_label: Label
@@ -109,6 +110,12 @@ func _ambient_life(use_osm: bool) -> void:
         Vector3(32, 0.1, 32), Vector3(0, 0.1, 32),
         Vector3(-32, 0.1, 32), Vector3(-32, 0.1, 0)
     ]
+    for light_position in [Vector3(0, 0.1, -32), Vector3(32, 0.1, 0), Vector3(0, 0.1, 32), Vector3(-32, 0.1, 0)]:
+        var traffic_light := Node3D.new()
+        traffic_light.set_script(TRAFFIC_LIGHT_SCRIPT)
+        traffic_light.position = light_position
+        add_child(traffic_light)
+    _add_crosswalks()
     for i in range(8):
         var traffic := CharacterBody3D.new()
         traffic.set_script(TRAFFIC_CAR_SCRIPT)
@@ -127,6 +134,22 @@ func _ambient_life(use_osm: bool) -> void:
             pedestrian.position = Vector3(along, 0.1, side)
         add_child(pedestrian)
     print("Ambient city life: 8 traffic cars and 22 pedestrians spawned.")
+
+
+func _add_crosswalks() -> void:
+    for center in [Vector3(0, 0.08, -39), Vector3(39, 0.08, 0), Vector3(0, 0.08, 39), Vector3(-39, 0.08, 0)]:
+        for stripe in range(7):
+            var offset := (float(stripe) - 3.0) * 1.15
+            var position := center + Vector3(offset, 0.0, 0.0) if abs(center.z) > 0.1 else center + Vector3(0.0, 0.0, offset)
+            var stripe_mesh := BoxMesh.new()
+            stripe_mesh.size = Vector3(0.72, 0.035, 4.2) if abs(center.z) > 0.1 else Vector3(4.2, 0.035, 0.72)
+            var stripe_node := MeshInstance3D.new()
+            stripe_node.mesh = stripe_mesh
+            stripe_node.position = position
+            var stripe_material := StandardMaterial3D.new()
+            stripe_material.albedo_color = Color(0.9, 0.9, 0.86)
+            stripe_node.material_override = stripe_material
+            add_child(stripe_node)
 
 func _player() -> void:
     player = CharacterBody3D.new()
