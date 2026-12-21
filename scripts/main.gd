@@ -67,7 +67,7 @@ func _city() -> void:
     for i in range(10):
         var car := CharacterBody3D.new()
         car.set_script(CAR_SCRIPT)
-        car.position = Vector3(-120+i*25,0.8,20 if i%2==0 else -20)
+        car.position = Vector3(3,0.8,25) if i == 0 else Vector3(-120+i*25,0.8,20 if i%2==0 else -20)
         add_child(car)
 
 func _player() -> void:
