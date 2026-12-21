@@ -4,6 +4,8 @@ const CAR_SCRIPT = preload("res://scripts/car.gd")
 const OSM_CITY_SCRIPT = preload("res://scripts/osm_city.gd")
 var player: CharacterBody3D
 var money := 2500
+var balance_label: Label
+var status_label: Label
 
 func _ready() -> void:
     _environment()
@@ -108,8 +110,14 @@ func _hud() -> void:
     var label := Label.new()
     label.position = Vector2(18,18)
     label.add_theme_font_size_override("font_size",22)
+    balance_label = label
     label.text = "ЕКБ • Город без границ    ₽ %d\nИсследуй город • Свайп справа — обзор" % money
     layer.add_child(label)
+    status_label = Label.new()
+    status_label.position = Vector2(18, 72)
+    status_label.add_theme_font_size_override("font_size", 16)
+    status_label.text = "Добро пожаловать в Екатеринбург!"
+    layer.add_child(status_label)
     var attribution := Label.new()
     attribution.position = Vector2(18, 220)
     attribution.add_theme_font_size_override("font_size", 12)
@@ -130,10 +138,24 @@ func _hud() -> void:
 
 func _shop() -> void:
     var dialog := AcceptDialog.new()
-    dialog.title = "Магазин у дома"
-    dialog.dialog_text = "Мини-маркет\nВода — 80 ₽\nПерекус — 150 ₽\nКофе — 180 ₽"
+    dialog.title = "Мини-маркет • покупки"
+    dialog.dialog_text = "Выбери товар. Покупки списывают деньги с игрового баланса."
+    var water := dialog.add_button("Вода — 80 ₽")
+    water.pressed.connect(func(): _buy_item("Вода", 80))
+    var snack := dialog.add_button("Перекус — 150 ₽")
+    snack.pressed.connect(func(): _buy_item("Перекус", 150))
+    var coffee := dialog.add_button("Кофе — 180 ₽")
+    coffee.pressed.connect(func(): _buy_item("Кофе", 180))
     add_child(dialog)
     dialog.popup_centered()
+
+func _buy_item(item: String, price: int) -> void:
+    if money < price:
+        status_label.text = "Не хватает денег на покупку: " + item
+        return
+    money -= price
+    balance_label.text = "ЕКБ • Город без границ    ₽ %d\nИсследуй город • Свайп справа — обзор" % money
+    status_label.text = "Куплено: " + item + " за " + str(price) + " ₽"
 
 func _car() -> void:
     player.toggle_vehicle()
