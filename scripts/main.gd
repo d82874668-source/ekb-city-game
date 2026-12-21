@@ -85,11 +85,11 @@ func _city() -> void:
     _fallback_city()
 
 func _osm_city() -> void:
-    _box(Vector3(0,-0.3,0), Vector3(6500,0.5,6500), Color(0.24,0.27,0.25))
+    _box(Vector3(0,-0.3,0), Vector3(26000,0.5,26000), Color(0.24,0.27,0.25))
     var ground := StaticBody3D.new()
     var shape := CollisionShape3D.new()
     var box := BoxShape3D.new()
-    box.size = Vector3(6500,0.5,6500)
+    box.size = Vector3(26000,0.5,26000)
     shape.shape = box
     shape.position.y = -0.3
     ground.add_child(shape)
@@ -463,7 +463,7 @@ func _create_transit_stop(position: Vector3, ref: String, mode: String, stop_nam
     sign.material_override = sign_mat
     stop.add_child(sign)
     var label := Label3D.new()
-    label.text = stop_name + "\\n" + ("АВТОБУС " if mode == "bus" else "ТРАМВАЙ ") + ref + "\\n50 ₽"
+    label.text = stop_name + "\n" + ("АВТОБУС " if mode == "bus" else "ТРАМВАЙ ") + ref + "\n50 ₽"
     label.position = Vector3(0, 3.45, 0)
     label.font_size = 28
     label.pixel_size = 0.012
@@ -475,8 +475,8 @@ func _bus() -> void:
         var bus_to_leave: Node3D = player.public_bus
         player.public_bus = null
         player.global_position = bus_to_leave.global_position + bus_to_leave.global_transform.basis.x * 3.5 + Vector3.UP
-        status_label.text = "Ты вышел из автобуса."
-        bus_button.text = "АВТОБУС • 50 ₽"
+        status_label.text = "Ты вышел из общественного транспорта."
+        bus_button.text = "ТРАНСПОРТ • 50 ₽"
         return
     if player.vehicle != null:
         status_label.text = "Сначала выйди из личного автомобиля."
@@ -489,7 +489,7 @@ func _bus() -> void:
             stop_distance = distance
             nearest_stop = stop
     if nearest_stop == null:
-        status_label.text = "Подойди к синей остановке общественного транспорта."
+        status_label.text = "Подойди к остановке нужного маршрута."
         return
     var nearest_bus: Node3D
     var bus_distance := 24.0
