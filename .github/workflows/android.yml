@@ -96,7 +96,7 @@ jobs:
             while IFS= read -r alias; do
               [ -n "$alias" ] || continue
               details="$(keytool -list -v -keystore "$candidate" -storepass android -alias "$alias" 2>/dev/null || true)"
-              fingerprint="$(printf '%s\n' "$details" | sed -n 's/.*SHA256: //p' | head -1 | tr -d ': ' | tr '[:upper:]' '[:lower:]')"
+              fingerprint="$(printf '%s\n' "$details" | sed -n 's/.*SHA-256): //p' | head -1 | tr -d ': ' | tr '[:upper:]' '[:lower:]')"
               if [ "$fingerprint" = "$EXPECTED_CERT" ]; then
                 KEYSTORE="$candidate"
                 KEY_ALIAS="$alias"
