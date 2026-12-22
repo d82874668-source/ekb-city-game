@@ -86,7 +86,7 @@ jobs:
           APK="build/ekb-city-game.apk"
           APKSIGNER="$(find / -type f -name apksigner -print -quit 2>/dev/null || true)"
           ZIPALIGN="$(find / -type f -name zipalign -print -quit 2>/dev/null || true)"
-          EXPECTED_CERT="90b4371fb3aabe0bee5b4d9cbd4ecc c20ab4fed451945b06a2db4f443af268"
+          EXPECTED_CERT="90b4371fb3aabe0bee5b4d9cbd4e cc20ab4fed451945b06a2db4f443af268"
           EXPECTED_CERT="${EXPECTED_CERT// /}"
           KEYSTORE=""
           KEY_ALIAS=""
