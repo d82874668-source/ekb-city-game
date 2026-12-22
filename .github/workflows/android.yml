@@ -86,28 +86,38 @@ jobs:
           APK="build/ekb-city-game.apk"
           APKSIGNER="$(find / -type f -name apksigner -print -quit 2>/dev/null || true)"
           ZIPALIGN="$(find / -type f -name zipalign -print -quit 2>/dev/null || true)"
-          KEYSTORE="$(find / -type f -name debug.keystore -print -quit 2>/dev/null || true)"
+          EXPECTED_CERT="90b4371fb3aabe0bee5b4d9cbd4ecc c20ab4fed451945b06a2db4f443af268"
+          EXPECTED_CERT="${EXPECTED_CERT// /}"
+          KEYSTORE=""
+          KEY_ALIAS=""
+          while IFS= read -r candidate; do
+            [ -f "$candidate" ] || continue
+            aliases="$(keytool -list -keystore "$candidate" -storepass android 2>/dev/null | sed -n 's/^\([^,]*\),.*/\1/p')"
+            while IFS= read -r alias; do
+              [ -n "$alias" ] || continue
+              details="$(keytool -list -v -keystore "$candidate" -storepass android -alias "$alias" 2>/dev/null || true)"
+              fingerprint="$(printf '%s\n' "$details" | sed -n 's/.*SHA256: //p' | head -1 | tr -d ': ' | tr '[:upper:]' '[:lower:]')"
+              if [ "$fingerprint" = "$EXPECTED_CERT" ]; then
+                KEYSTORE="$candidate"
+                KEY_ALIAS="$alias"
+                break 2
+              fi
+            done <<< "$aliases"
+          done < <(find / -type f \( -name '*.keystore' -o -name '*.jks' \) 2>/dev/null)
 
-          if [ -z "$APKSIGNER" ] || [ -z "$ZIPALIGN" ]; then
-            echo "::error::Android build-tools apksigner/zipalign not found."
+          if [ -z "$KEYSTORE" ]; then
+            echo "::error::No available keystore contains the original build-86 certificate."
+            echo "Available keystore paths and aliases:"
+            while IFS= read -r candidate; do
+              [ -f "$candidate" ] || continue
+              echo "KEYSTORE: $candidate"
+              keytool -list -keystore "$candidate" -storepass android 2>&1 || true
+            done < <(find / -type f \( -name '*.keystore' -o -name '*.jks' \) 2>/dev/null)
             exit 1
           fi
-          if [ -z "$KEYSTORE" ] || [ ! -f "$KEYSTORE" ]; then
-            echo "::error::Android debug keystore not found; refusing to change the signing identity."
-            find / -type f -name '*.keystore' -o -name '*.jks' 2>/dev/null | head -50 || true
-            exit 1
-          fi
-
-          # Only use a keystore if it matches the certificate already shipped in build 86.
-          KEY_CERT="$("$APKSIGNER" verify --print-certs "$APK" 2>&1 || true)"
-          STORE_CERT="$(keytool -list -v -keystore "$KEYSTORE" -storepass android -alias androiddebugkey 2>&1 || true)"
-          echo "$STORE_CERT" | grep -qi '90:b4:37:1f:b3:aa:e0:be:e0:5b:4d:9c:bd:4e:cc:c2:0a:b4:fe:d4:51:94:5b:06:a2:db:4f:44:3a:f2:68' || {
-            echo "::error::Found keystore does not match the existing app signing certificate."
-            exit 1
-          }
-
+          echo "Matching signing key found: $KEYSTORE (alias $KEY_ALIAS)"
           "$APKSIGNER" sign --ks "$KEYSTORE" --ks-pass pass:android --key-pass pass:android \
-            --ks-key-alias androiddebugkey --v1-signing-enabled true --v2-signing-enabled true \
+            --ks-key-alias "$KEY_ALIAS" --v1-signing-enabled true --v2-signing-enabled true \
             --out build/ekb-city-game-dual-signed.apk "$APK"
           mv build/ekb-city-game-dual-signed.apk "$APK"
 
