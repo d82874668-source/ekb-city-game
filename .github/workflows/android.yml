@@ -86,18 +86,26 @@ jobs:
           APK="build/ekb-city-game.apk"
           APKSIGNER="$(find / -type f -name apksigner -print -quit 2>/dev/null || true)"
           ZIPALIGN="$(find / -type f -name zipalign -print -quit 2>/dev/null || true)"
-          KEYSTORE="$HOME/.android/debug.keystore"
+          KEYSTORE="$(find / -type f -name debug.keystore -print -quit 2>/dev/null || true)"
 
           if [ -z "$APKSIGNER" ] || [ -z "$ZIPALIGN" ]; then
             echo "::error::Android build-tools apksigner/zipalign not found."
             exit 1
           fi
-          if [ ! -f "$KEYSTORE" ]; then
-            echo "::error::The original Android debug keystore is missing; refusing to change the signing identity."
+          if [ -z "$KEYSTORE" ] || [ ! -f "$KEYSTORE" ]; then
+            echo "::error::Android debug keystore not found; refusing to change the signing identity."
+            find / -type f -name '*.keystore' -o -name '*.jks' 2>/dev/null | head -50 || true
             exit 1
           fi
 
-          # Preserve the exact signing identity already used by build 86.
+          # Only use a keystore if it matches the certificate already shipped in build 86.
+          KEY_CERT="$("$APKSIGNER" verify --print-certs "$APK" 2>&1 || true)"
+          STORE_CERT="$(keytool -list -v -keystore "$KEYSTORE" -storepass android -alias androiddebugkey 2>&1 || true)"
+          echo "$STORE_CERT" | grep -qi '90:b4:37:1f:b3:aa:e0:be:e0:5b:4d:9c:bd:4e:cc:c2:0a:b4:fe:d4:51:94:5b:06:a2:db:4f:44:3a:f2:68' || {
+            echo "::error::Found keystore does not match the existing app signing certificate."
+            exit 1
+          }
+
           "$APKSIGNER" sign --ks "$KEYSTORE" --ks-pass pass:android --key-pass pass:android \
             --ks-key-alias androiddebugkey --v1-signing-enabled true --v2-signing-enabled true \
             --out build/ekb-city-game-dual-signed.apk "$APK"
